@@ -164,6 +164,12 @@
           }
         }));
 
+        basicTabRelatedActionsHoverMenu.addItem(new IxHoverMenuLinkItem({
+          iconURL: GLOBAL_contextPath + '/gfx/list-add.png',
+          text: '<fmt:message key="students.viewStudent.basicTabRelatedActionsCreateMatriculationEnrollmentLabel"/>',
+          link: GLOBAL_contextPath + '/matriculation/edit.page?student=' + studentId
+        }));
+
         var studentReports = JSDATA["studentReports"].evalJSON();
         
         if (studentReports) {
@@ -1352,6 +1358,12 @@
             dataType: 'hidden',
             paramName: 'studentParentId'
           }, {
+            right: 8 + 22 + 8 + 22 + 8,
+            width: 40,
+            dataType: 'text',
+            editable: false,
+            paramName: 'continuedViewPermission'
+          }, {
             right: 8 + 22 + 8,
             width: 22,
             dataType: 'button',
@@ -1410,6 +1422,7 @@
             name,
             studentParentData[i].email,
             studentParentData[i].userId,
+            studentParentData[i].continuedViewPermission ? getLocale().getText("students.viewStudent.parentTables.continuedViewPermissionAbbr") : "",
             '',
             ''
           ]);
@@ -1445,12 +1458,12 @@
             paramName: 'name'
           }, {
             left : 0 + 160 + 8,
-            right: 8 + 22 + 8 + 22 + 8 + 22 + 8 + 100 + 8,
+            right: 8 + 22 + 8 + 22 + 8 + 22 + 8 + 40 + 8 + 100 + 8,
             dataType: 'text',
             editable: false,
             paramName: 'email'
           }, {
-            right: 8 + 22 + 8 + 22 + 8 + 22 + 8,
+            right: 8 + 22 + 8 + 22 + 8 + 22 + 8 + 40 + 8,
             width: 100,
             dataType: 'select',
             editable: false,
@@ -1462,6 +1475,12 @@
           }, {
             dataType: 'hidden',
             paramName: 'invitationId'
+          }, {
+            right: 8 + 22 + 8 + 22 + 8 + 22 + 8,
+            width: 40,
+            dataType: 'text',
+            editable: false,
+            paramName: 'continuedViewPermission'
           }, {
             right: 8 + 22 + 8 + 22 + 8,
             width: 22,
@@ -1562,6 +1581,7 @@
             studentParentData[i].email,
             status,
             studentParentData[i].invitationId,
+            studentParentData[i].continuedViewPermission ? getLocale().getText("students.viewStudent.parentTables.continuedViewPermissionAbbr") : "",
             '',
             '',
             ''
@@ -3120,32 +3140,37 @@
                             <c:choose>
                               <c:when test="${enrollment.state == 'PENDING'}">
                                 <c:set var="matriculationExamEnrollmentState">
-                                  <fmt:message key="terms.pending"/>
+                                  <fmt:message key="generic.matriculation.enrollmentStates.PENDING"/>
                                 </c:set>
                               </c:when>
                               <c:when test="${enrollment.state == 'SUPPLEMENTATION_REQUEST'}">
                                 <c:set var="matriculationExamEnrollmentState">
-                                  <fmt:message key="terms.supplementationRequest"/>
+                                  <fmt:message key="generic.matriculation.enrollmentStates.SUPPLEMENTATION_REQUEST"/>
                                 </c:set>
                               </c:when>
                               <c:when test="${enrollment.state == 'SUPPLEMENTED'}">
                                 <c:set var="matriculationExamEnrollmentState">
-                                  <fmt:message key="terms.supplemented"/>
+                                  <fmt:message key="generic.matriculation.enrollmentStates.SUPPLEMENTED"/>
                                 </c:set>
                               </c:when>
                               <c:when test="${enrollment.state == 'APPROVED'}">
                                 <c:set var="matriculationExamEnrollmentState">
-                                  <fmt:message key="terms.approved"/>
+                                  <fmt:message key="generic.matriculation.enrollmentStates.APPROVED"/>
                                 </c:set>
                               </c:when>
                               <c:when test="${enrollment.state == 'REJECTED'}">
                                 <c:set var="matriculationExamEnrollmentState">
-                                  <fmt:message key="terms.rejected"/>
+                                  <fmt:message key="generic.matriculation.enrollmentStates.REJECTED"/>
                                 </c:set>
                               </c:when>
                               <c:when test="${enrollment.state == 'CONFIRMED'}">
                                 <c:set var="matriculationExamEnrollmentState">
-                                  <fmt:message key="terms.confirmed"/>
+                                  <fmt:message key="generic.matriculation.enrollmentStates.CONFIRMED"/>
+                                </c:set>
+                              </c:when>
+                              <c:when test="${enrollment.state == 'FILLED_ON_BEHALF'}">
+                                <c:set var="matriculationExamEnrollmentState">
+                                  <fmt:message key="generic.matriculation.enrollmentStates.FILLED_ON_BEHALF"/>
                                 </c:set>
                               </c:when>
                               <c:otherwise>

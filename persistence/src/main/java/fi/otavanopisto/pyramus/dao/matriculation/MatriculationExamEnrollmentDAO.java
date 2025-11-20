@@ -13,6 +13,8 @@ import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.SetJoin;
+import jakarta.persistence.criteria.Subquery;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -28,6 +30,12 @@ import fi.otavanopisto.pyramus.domainmodel.matriculation.MatriculationExamEnroll
 import fi.otavanopisto.pyramus.domainmodel.matriculation.MatriculationExamEnrollment_;
 import fi.otavanopisto.pyramus.domainmodel.matriculation.SchoolType;
 import fi.otavanopisto.pyramus.domainmodel.students.Student;
+import fi.otavanopisto.pyramus.domainmodel.students.StudentGroup;
+import fi.otavanopisto.pyramus.domainmodel.students.StudentGroupStudent;
+import fi.otavanopisto.pyramus.domainmodel.students.StudentGroupStudent_;
+import fi.otavanopisto.pyramus.domainmodel.students.StudentGroupUser;
+import fi.otavanopisto.pyramus.domainmodel.students.StudentGroupUser_;
+import fi.otavanopisto.pyramus.domainmodel.students.StudentGroup_;
 import fi.otavanopisto.pyramus.domainmodel.students.Student_;
 import fi.otavanopisto.pyramus.domainmodel.users.StaffMember;
 import fi.otavanopisto.pyramus.domainmodel.users.StaffMember_;
@@ -40,8 +48,6 @@ public class MatriculationExamEnrollmentDAO extends PyramusEntityDAO<Matriculati
 
   public MatriculationExamEnrollment create(
       MatriculationExam exam,
-      Long nationalStudentNumber,
-      String guider,
       SchoolType enrollAs,
       DegreeType degreeType,
       int numMandatoryCourses,
@@ -58,8 +64,6 @@ public class MatriculationExamEnrollmentDAO extends PyramusEntityDAO<Matriculati
     MatriculationExamEnrollment result = new MatriculationExamEnrollment();
 
     result.setExam(exam);
-    result.setNationalStudentNumber(nationalStudentNumber);
-    result.setGuider(guider);
     result.setEnrollAs(enrollAs);
     result.setDegreeType(degreeType);
     result.setNumMandatoryCourses(numMandatoryCourses);
@@ -78,7 +82,6 @@ public class MatriculationExamEnrollmentDAO extends PyramusEntityDAO<Matriculati
 
   public MatriculationExamEnrollment update(
     MatriculationExamEnrollment enrollment,
-    String guider,
     SchoolType enrollAs,
     DegreeType degreeType,
     int numMandatoryCourses,
@@ -90,7 +93,6 @@ public class MatriculationExamEnrollmentDAO extends PyramusEntityDAO<Matriculati
     Student student,
     MatriculationExamEnrollmentDegreeStructure degreeStructure
   ) {
-    enrollment.setGuider(guider);
     enrollment.setEnrollAs(enrollAs);
     enrollment.setDegreeType(degreeType);
     enrollment.setNumMandatoryCourses(numMandatoryCourses);
@@ -152,8 +154,27 @@ public class MatriculationExamEnrollmentDAO extends PyramusEntityDAO<Matriculati
         Predicates namePredicates = Predicates.newInstance();
       
         if (StringUtils.isNotBlank(s)) {
-          namePredicates.add(criteriaBuilder.like(root.get(MatriculationExamEnrollment_.guider), "%" + s + "%"));
-
+          // TODO Maybe lucenize this mess
+          Subquery<Student> sqStudentGroupStudent = criteria.subquery(Student.class);
+          Root<StudentGroup> from = sqStudentGroupStudent.from(StudentGroup.class);
+          SetJoin<StudentGroup, StudentGroupStudent> studentGroupStudents = from.join(StudentGroup_.students);
+          SetJoin<StudentGroup, StudentGroupUser> studentGroupStaffMembers = from.join(StudentGroup_.users);
+          Join<StudentGroupUser, StaffMember> studentGroupStaffMember = studentGroupStaffMembers.join(StudentGroupUser_.staffMember);
+          
+          sqStudentGroupStudent
+            .select(studentGroupStudents.get(StudentGroupStudent_.student))
+            .where(
+                criteriaBuilder.and(
+                    // Search only from group advisors
+                    criteriaBuilder.equal(studentGroupStaffMembers.get(StudentGroupUser_.groupAdvisor), Boolean.TRUE),
+                    criteriaBuilder.or(
+                        criteriaBuilder.like(studentGroupStaffMember.get(StaffMember_.firstName), "%" + s + "%"),
+                        criteriaBuilder.like(studentGroupStaffMember.get(StaffMember_.lastName), "%" + s + "%")
+                    )
+                )
+            );
+          namePredicates.add(studentJoin.in(sqStudentGroupStudent));
+          
           namePredicates.add(criteriaBuilder.like(studentJoin.get(Student_.firstName), "%" + s + "%"));
           namePredicates.add(criteriaBuilder.like(studentJoin.get(Student_.lastName), "%" + s + "%"));
 
@@ -274,6 +295,21 @@ public class MatriculationExamEnrollmentDAO extends PyramusEntityDAO<Matriculati
       criteriaBuilder.and(
         criteriaBuilder.equal(root.get(MatriculationExamEnrollment_.exam), exam),
         criteriaBuilder.equal(root.get(MatriculationExamEnrollment_.student), student)
+      )
+    );
+    return getSingleResult(entityManager.createQuery(criteria));
+  }
+
+  public MatriculationExamEnrollment findByExamAndCandidateNumber(MatriculationExam exam, int candidateNumber) {
+    EntityManager entityManager = getEntityManager(); 
+    CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
+    CriteriaQuery<MatriculationExamEnrollment> criteria = criteriaBuilder.createQuery(MatriculationExamEnrollment.class);
+    Root<MatriculationExamEnrollment> root = criteria.from(MatriculationExamEnrollment.class);
+    criteria.select(root);
+    criteria.where(
+      criteriaBuilder.and(
+        criteriaBuilder.equal(root.get(MatriculationExamEnrollment_.exam), exam),
+        criteriaBuilder.equal(root.get(MatriculationExamEnrollment_.candidateNumber), candidateNumber)
       )
     );
     return getSingleResult(entityManager.createQuery(criteria));

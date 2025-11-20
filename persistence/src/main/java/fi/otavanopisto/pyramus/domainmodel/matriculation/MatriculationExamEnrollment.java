@@ -40,22 +40,6 @@ public class MatriculationExamEnrollment {
     return id;
   }
   
-  public Long getNationalStudentNumber() {
-    return nationalStudentNumber;
-  }
-
-  public void setNationalStudentNumber(Long nationalStudentNumber) {
-    this.nationalStudentNumber = nationalStudentNumber;
-  }
-
-  public String getGuider() {
-    return guider;
-  }
-
-  public void setGuider(String guider) {
-    this.guider = guider;
-  }
-
   public int getNumMandatoryCourses() {
     return numMandatoryCourses;
   }
@@ -195,12 +179,6 @@ public class MatriculationExamEnrollment {
  
   @ManyToOne
   private MatriculationExam exam;
-  
-  @Column
-  private Long nationalStudentNumber;
-  
-  @Column
-  private String guider;
   
   @Column
   @Enumerated(EnumType.STRING)

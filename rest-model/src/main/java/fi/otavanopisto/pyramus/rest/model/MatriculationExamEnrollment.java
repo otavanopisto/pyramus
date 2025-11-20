@@ -13,22 +13,6 @@ public class MatriculationExamEnrollment {
     this.id = id;
   }
 
-  public Long getNationalStudentNumber() {
-    return nationalStudentNumber;
-  }
-
-  public void setNationalStudentNumber(Long nationalStudentNumber) {
-    this.nationalStudentNumber = nationalStudentNumber;
-  }
-
-  public String getGuider() {
-    return guider;
-  }
-
-  public void setGuider(String guider) {
-    this.guider = guider;
-  }
-
   public String getEnrollAs() {
     return enrollAs;
   }
@@ -142,8 +126,6 @@ public class MatriculationExamEnrollment {
   }
 
   private Long id;
-  private Long nationalStudentNumber;
-  private String guider;
   private String enrollAs;
   private String degreeType;
   private int numMandatoryCourses;

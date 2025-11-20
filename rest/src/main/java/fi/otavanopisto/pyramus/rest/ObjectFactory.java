@@ -100,6 +100,7 @@ import fi.otavanopisto.pyramus.domainmodel.students.StudentStudyPeriod;
 import fi.otavanopisto.pyramus.domainmodel.users.StaffMember;
 import fi.otavanopisto.pyramus.domainmodel.users.StudentParent;
 import fi.otavanopisto.pyramus.domainmodel.users.StudentParentChild;
+import fi.otavanopisto.pyramus.domainmodel.users.StudentParentInvitation;
 import fi.otavanopisto.pyramus.domainmodel.users.UserVariable;
 import fi.otavanopisto.pyramus.domainmodel.users.UserVariableKey;
 import fi.otavanopisto.pyramus.framework.DateUtils;
@@ -864,6 +865,19 @@ public class ObjectFactory {
           }
         },
         
+        new Mapper<StudentParentInvitation>() {
+          
+          public Object map(StudentParentInvitation entity) {
+            return new fi.otavanopisto.pyramus.rest.model.StudentParentInvitation(
+                entity.getId(), 
+                entity.getFirstName(),
+                entity.getLastName(),
+                entity.getEmail(),
+                entity.isContinuedViewPermission()
+            );
+          }
+        },
+        
         new Mapper<StudentParent>() {
           
           public Object map(StudentParent entity) {
@@ -1114,6 +1128,7 @@ public class ObjectFactory {
           restModel.setYear(entity.getYear());
           restModel.setTerm(entity.getTerm());
           restModel.setGrade(entity.getGrade());
+          restModel.setTotalPoints(entity.getTotalPoints());
           restModel.setGradeDate(entity.getGradeDate());
           restModel.setModifierId(entity.getModifier() != null ? entity.getModifier().getId() : null);
           restModel.setLastModified(entity.getLastModified());
