@@ -1,6 +1,7 @@
 package fi.otavanopisto.pyramus.rest;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Date;
@@ -25,6 +26,7 @@ import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.Response.Status;
 
+import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.EnumUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
@@ -51,6 +53,7 @@ import fi.otavanopisto.pyramus.rest.controller.PersonController;
 import fi.otavanopisto.pyramus.rest.controller.StudentController;
 import fi.otavanopisto.pyramus.rest.controller.StudyProgrammeController;
 import fi.otavanopisto.pyramus.rest.model.atomi.AtomiViittaus;
+import fi.otavanopisto.pyramus.rest.model.atomi.Dokumentti;
 import fi.otavanopisto.pyramus.rest.model.atomi.KirjautunutKayttaja;
 import fi.otavanopisto.pyramus.rest.model.atomi.Opiskelija;
 import fi.otavanopisto.pyramus.rest.model.atomi.OpiskeluoikeudenTila;
@@ -371,7 +374,7 @@ public class AtomiRESTService extends AbstractRESTService {
     }
 
     Opiskelija opiskelija = opiskelija(student);
-    Set<AtomiReportType> dokumentit = getAvailableReportTypes();
+    List<Dokumentti> dokumentit = getAvailableReportTypes();
 
     opiskeluoikeus.setTunniste(student.getId().toString());
     opiskeluoikeus.setAloituspäivämäärä(DateUtils.toLocalDate(student.getStudyStartDate()));
@@ -394,15 +397,20 @@ public class AtomiRESTService extends AbstractRESTService {
    * 
    * @return
    */
-  private Set<AtomiReportType> getAvailableReportTypes() {
+  private List<Dokumentti> getAvailableReportTypes() {
     List<AtomiReport> atomiReports = atomiReportDAO.listAll();
-    Set<AtomiReportType> types = new HashSet<>();
+    List<Dokumentti> dokumentit = new ArrayList<>();
     for (AtomiReport report : atomiReports) {
       if (report.getReport() != null) {
-        types.add(report.getType());
+        if (CollectionUtils.isNotEmpty(report.getReport().getLanguages())) {
+          Dokumentti dokumentti = new Dokumentti();
+          dokumentti.setKielet(new HashSet<>(report.getReport().getLanguages()));
+          dokumentti.setTunniste(report.getType());
+          dokumentit.add(dokumentti);
+        }
       }
     }
-    return types;
+    return dokumentit;
   }
 
 }
