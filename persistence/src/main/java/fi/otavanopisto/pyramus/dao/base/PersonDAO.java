@@ -136,6 +136,20 @@ public class PersonDAO extends PyramusEntityDAO<Person> {
     return person;
   }
   
+  public Person findByRefId(String refId) {
+    EntityManager entityManager = getEntityManager(); 
+    
+    CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
+    CriteriaQuery<Person> criteria = criteriaBuilder.createQuery(Person.class);
+    Root<Person> root = criteria.from(Person.class);
+    
+    criteria
+      .select(root)
+      .where(criteriaBuilder.equal(root.get(Person_.refId), refId));
+    
+    return getSingleResult(entityManager.createQuery(criteria));
+  }
+
   /**
    * Returns an abstract student with the given social security number.
    * 

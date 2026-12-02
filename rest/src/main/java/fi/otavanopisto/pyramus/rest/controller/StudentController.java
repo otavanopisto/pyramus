@@ -182,6 +182,17 @@ public class StudentController {
     return student;
   }
 
+  /**
+   * Finds a Student by refId. Note: may return archived students.
+   * 
+   * @param refId
+   * @return
+   */
+  public Student findStudentByRefId(String refId) {
+    Student student = studentDAO.findByRefId(refId);
+    return student;
+  }
+
   public List<Student> listStudents() {
     List<Student> students = studentDAO.listAll();
     return students;
@@ -796,8 +807,8 @@ public class StudentController {
     return studentCardDAO.updateActive(studentCard, activity, cancellationDate);
   }
 
-  public List<Student> atomiSearch(Collection<Organization> organizations, String ssn, String lastName, StudyProgramme studyProgramme, Set<Long> studentIds, Date graduationDateStart, Date graduationDateEnd, Integer firstResult, Integer maxResults) {
-    return studentDAO.listBy(organizations, ssn, lastName, studyProgramme, studentIds, graduationDateStart, graduationDateEnd, firstResult, maxResults);
+  public List<Student> atomiSearch(Collection<Organization> organizations, String ssn, String lastName, StudyProgramme studyProgramme, Set<String> studentRefIds, Date graduationDateStart, Date graduationDateEnd, Integer firstResult, Integer maxResults) {
+    return studentDAO.listBy(organizations, ssn, lastName, studyProgramme, studentRefIds, graduationDateStart, graduationDateEnd, firstResult, maxResults);
   }
   
 }

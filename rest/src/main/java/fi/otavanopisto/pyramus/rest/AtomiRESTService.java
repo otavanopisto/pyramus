@@ -11,7 +11,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 
 import javax.ejb.Stateful;
 import javax.enterprise.context.RequestScoped;
@@ -44,8 +43,8 @@ import fi.otavanopisto.pyramus.domainmodel.students.StudentStudyEndReasonType;
 import fi.otavanopisto.pyramus.domainmodel.users.Role;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
 import fi.otavanopisto.pyramus.reports.FTLReportsController;
-import fi.otavanopisto.pyramus.reports.ReportLanguage;
 import fi.otavanopisto.pyramus.reports.FTLReportsController.ReportFormat;
+import fi.otavanopisto.pyramus.reports.ReportLanguage;
 import fi.otavanopisto.pyramus.rest.annotation.AuthScope;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit.Handling;
@@ -112,8 +111,8 @@ public class AtomiRESTService extends AbstractRESTService {
     }
     else if (loggedUser.hasRole(Role.STUDENT)) {
       rooli = Rooli.opiskelija;
-      käyttäjätunnus = loggedUser.getPersonId().toString();
-      opiskelijatunniste = loggedUser.getPersonId().toString();
+      käyttäjätunnus = loggedUser.getPerson().getRefId();
+      opiskelijatunniste = loggedUser.getPerson().getRefId();
     }
     else {
       return Response.status(Status.FORBIDDEN).build();
@@ -129,14 +128,17 @@ public class AtomiRESTService extends AbstractRESTService {
     return Response.ok().entity(kirjautunutKayttaja).build();
   }
   
-  @Path("/opiskelijat/{TUNNISTE:[0-9]*}")
+  @Path("/opiskelijat/{TUNNISTE:[a-zA-Z_0-9]*}")
   @GET
   @RESTPermit (handling = Handling.INLINE)
   public Response haeOpiskelija(@PathParam("TUNNISTE") String opiskelijaTunniste) {
-    Long personId = Long.parseLong(opiskelijaTunniste);
-    Person person = personController.findPersonById(personId);
+    Person person = personController.findPersonByRefId(opiskelijaTunniste);
 
-    if (person == null || person.getLatestStudent() == null) {
+    if (person == null) {
+      return Response.status(Status.NOT_FOUND).build();
+    }
+    
+    if (person.getLatestStudent() == null) {
       return Response.status(Status.INTERNAL_SERVER_ERROR).build();
     }
 
@@ -147,14 +149,17 @@ public class AtomiRESTService extends AbstractRESTService {
     return Response.ok().entity(opiskelija(person.getLatestStudent())).build();
   }
 
-  @Path("/opiskelijat/{TUNNISTE:[0-9]*}/opiskeluoikeudet")
+  @Path("/opiskelijat/{TUNNISTE:[a-zA-Z_0-9]*}/opiskeluoikeudet")
   @GET
   @RESTPermit (handling = Handling.INLINE)
   public Response haeOpiskelijanOpiskeluoikeudet(@PathParam("TUNNISTE") String opiskelijaTunniste) {
-    Long personId = Long.parseLong(opiskelijaTunniste);
-    Person person = personController.findPersonById(personId);
+    Person person = personController.findPersonByRefId(opiskelijaTunniste);
 
-    if (person == null || person.getLatestStudent() == null) {
+    if (person == null) {
+      return Response.status(Status.NOT_FOUND).build();
+    }
+    
+    if (person.getLatestStudent() == null) {
       return Response.status(Status.INTERNAL_SERVER_ERROR).build();
     }
 
@@ -189,7 +194,7 @@ public class AtomiRESTService extends AbstractRESTService {
     
     Collection<Organization> organizations = Arrays.asList(loggedUser.getOrganization());
     StudyProgramme studyProgramme = null;
-    Set<Long> studentIds = null;
+    Set<String> studentRefIds = null;
     Date graduationDateStart = null;
     Date graduationDateEnd = null;
     int firstResult = 0;
@@ -210,9 +215,9 @@ public class AtomiRESTService extends AbstractRESTService {
     
     if (StringUtils.isNotBlank(opiskeluoikeudetCDT)) {
       try {
-        studentIds = Arrays.stream(opiskeluoikeudetCDT.split(",")).map(s -> Long.parseLong(s.trim())).collect(Collectors.toSet());
+        studentRefIds = Set.of(opiskeluoikeudetCDT.split(","));
         
-        if (studentIds.size() > MAX_OPISKELUOIKEUKSIA) {
+        if (studentRefIds.size() > MAX_OPISKELUOIKEUKSIA) {
           return Response.status(Status.BAD_REQUEST).build();
         }
       } catch (Exception e) {
@@ -238,19 +243,18 @@ public class AtomiRESTService extends AbstractRESTService {
       }
     }
 
-    List<Student> results = studentController.atomiSearch(organizations, hetu, sukunimi, studyProgramme, studentIds, graduationDateStart, graduationDateEnd, firstResult, maxResults);
+    List<Student> results = studentController.atomiSearch(organizations, hetu, sukunimi, studyProgramme, studentRefIds, graduationDateStart, graduationDateEnd, firstResult, maxResults);
     List<Opiskeluoikeus> opiskeluoikeudet = results.stream().map(student -> opiskeluoikeus(student)).toList();
     return Response.ok().entity(opiskeluoikeudet).build();
   }
   
-  @Path("/opiskeluoikeudet/{TUNNISTE:[0-9]*}")
+  @Path("/opiskeluoikeudet/{TUNNISTE:[a-zA-Z_0-9]*}")
   @GET
   @RESTPermit (handling = Handling.INLINE)
   public Response haeOpiskeluoikeusTunnisteella(@PathParam("TUNNISTE") String opiskeluoikeudenTunniste) {
-    Long studentId = Long.parseLong(opiskeluoikeudenTunniste);
-    Student student = studentController.findStudentById(studentId);
+    Student student = studentController.findStudentByRefId(opiskeluoikeudenTunniste);
 
-    if (student == null || student.getPerson() == null) {
+    if (student == null || Boolean.TRUE.equals(student.getArchived()) || student.getPerson() == null) {
       return Response.status(Status.NOT_FOUND).build();
     }
     
@@ -261,7 +265,7 @@ public class AtomiRESTService extends AbstractRESTService {
     return Response.ok().entity(opiskeluoikeus(student)).build();
   }
 
-  @Path("/opiskeluoikeudet/{TUNNISTE:[0-9]*}/dokumentit/{REPORTTYPE}")
+  @Path("/opiskeluoikeudet/{TUNNISTE:[a-zA-Z_0-9]*}/dokumentit/{REPORTTYPE}")
   @GET
   @RESTPermit (handling = Handling.INLINE)
   public Response haeDokumentti(@PathParam("TUNNISTE") String opiskeluoikeudenTunniste, @PathParam("REPORTTYPE") AtomiReportType reportType,
@@ -269,12 +273,11 @@ public class AtomiRESTService extends AbstractRESTService {
       @QueryParam("lang") @DefaultValue("fi") ReportLanguage lang) {
     
     try {
-      Long studentId = Long.parseLong(opiskeluoikeudenTunniste);
-      Student student = studentController.findStudentById(studentId);
+      Student student = studentController.findStudentByRefId(opiskeluoikeudenTunniste);
       AtomiReport atomiReport = atomiReportDAO.findByType(reportType);
       Report report = atomiReport != null ? atomiReport.getReport() : null;
   
-      if (student == null || student.getPerson() == null || report == null || report.getFormat() != ReportFileFormat.FTL) {
+      if (student == null || Boolean.TRUE.equals(student.getArchived()) || student.getPerson() == null || report == null || report.getFormat() != ReportFileFormat.FTL) {
         return Response.status(Status.NOT_FOUND).build();
       }
   
@@ -325,9 +328,9 @@ public class AtomiRESTService extends AbstractRESTService {
    */
   private Opiskelija opiskelija(Student student) {
     Opiskelija opiskelija = new Opiskelija();
-    opiskelija.setTunniste(student.getPersonId().toString());
-    opiskelija.setKäyttäjätunnus(student.getPersonId().toString());
-    opiskelija.setOpiskelijanumero(student.getPersonId().toString());
+    opiskelija.setTunniste(student.getPerson().getRefId());
+    opiskelija.setKäyttäjätunnus(student.getPerson().getRefId());
+    opiskelija.setOpiskelijanumero(student.getPerson().getRefId());
     opiskelija.setSyntymäaika(DateUtils.toLocalDate(student.getPerson().getBirthday()));
     opiskelija.setEtunimet(student.getFirstName());
     opiskelija.setSukunimi(student.getLastName());
@@ -376,7 +379,7 @@ public class AtomiRESTService extends AbstractRESTService {
     Opiskelija opiskelija = opiskelija(student);
     List<Dokumentti> dokumentit = getAvailableReportTypes();
 
-    opiskeluoikeus.setTunniste(student.getId().toString());
+    opiskeluoikeus.setTunniste(student.getRefId());
     opiskeluoikeus.setAloituspäivämäärä(DateUtils.toLocalDate(student.getStudyStartDate()));
     opiskeluoikeus.setTila(tila);
     opiskeluoikeus.setOpiskelija(opiskelija);

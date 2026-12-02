@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<update xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.ofw.fi/xml/2011/java-xmldb-updater/UpdaterSchema.xsd">
+
+  <sql>
+    alter table Person add column refId varchar(32);
+  </sql>
+  <sql>
+    update Person
+    set refId = lower(concat(
+      hex(random_bytes(6)),
+      '4', substr(hex(random_bytes(2)), 2, 3),
+      hex(floor(ascii(random_bytes(1)) / 64) + 8), substr(hex(random_bytes(2)), 2, 3),
+      hex(random_bytes(6))
+    )) 
+    where refId is null;
+  </sql>
+  <sql>
+    alter table Person modify column refId varchar(32) not null;
+  </sql>
+  <sql>
+    alter table Person add constraint UK_5jpdsbbabdcma4j08qat8uwuv unique (refId);
+  </sql>
+
+  <sql>
+    alter table User add column refId varchar(32);
+  </sql>
+  <sql>
+    update User
+    set refId = lower(concat(
+      hex(random_bytes(6)),
+      '4', substr(hex(random_bytes(2)), 2, 3),
+      hex(floor(ascii(random_bytes(1)) / 64) + 8), substr(hex(random_bytes(2)), 2, 3),
+      hex(random_bytes(6))
+    ))
+    where refId is null;
+  </sql>
+  <sql>
+    alter table User modify column refId varchar(32) not null;
+  </sql>
+  <sql>
+    alter table User add constraint UK_9kmi9vtp5xl9e2sh47wnyp7tv unique (refId);    
+  </sql>
+
+</update>
