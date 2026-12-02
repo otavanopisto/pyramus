@@ -136,6 +136,20 @@ public class PersonDAO extends PyramusEntityDAO<Person> {
     return person;
   }
   
+  public Person findByRefId(String refId) {
+    EntityManager entityManager = getEntityManager(); 
+    
+    CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
+    CriteriaQuery<Person> criteria = criteriaBuilder.createQuery(Person.class);
+    Root<Person> root = criteria.from(Person.class);
+    
+    criteria
+      .select(root)
+      .where(criteriaBuilder.equal(root.get(Person_.refId), refId));
+    
+    return getSingleResult(entityManager.createQuery(criteria));
+  }
+
   /**
    * Returns an abstract student with the given social security number.
    * 
@@ -186,7 +200,7 @@ public class PersonDAO extends PyramusEntityDAO<Person> {
     switch (studentFilter) {
       case ALL:
 
-        // Search should find past students as well, so an abstract student is considered
+        // Search should find past students as well, so a person is considered
         // a match if it contains at least one non-archived student, no matter whether
         // their study end date has been set or not
         
@@ -200,6 +214,8 @@ public class PersonDAO extends PyramusEntityDAO<Person> {
           addTokenizedSearchCriteria(queryBuilder, false, queryText, "activeTags", "inactiveTags", "staffMemberTags");
           addTokenizedSearchCriteria(queryBuilder, false, queryText, "koskiPersonOID");
           addTokenizedSearchCriteria(queryBuilder, false, queryText, "koskiStudentOIDs");
+          addTokenizedSearchCriteria(queryBuilder, false, queryText, "refId");
+          addTokenizedSearchCriteria(queryBuilder, false, queryText, "users.refId");
           queryBuilder.append(")");
         }
         
@@ -237,6 +253,8 @@ public class PersonDAO extends PyramusEntityDAO<Person> {
           addTokenizedSearchCriteria(queryBuilder, "inactiveTags", queryText, false);
           addTokenizedSearchCriteria(queryBuilder, false, queryText, "koskiPersonOID");
           addTokenizedSearchCriteria(queryBuilder, false, queryText, "koskiStudentOIDs");
+          addTokenizedSearchCriteria(queryBuilder, false, queryText, "refId");
+          addTokenizedSearchCriteria(queryBuilder, false, queryText, "users.refId");
           queryBuilder.append(")");
         }
 
@@ -267,6 +285,8 @@ public class PersonDAO extends PyramusEntityDAO<Person> {
           addTokenizedSearchCriteria(queryBuilder, "activeTags", queryText, false);
           addTokenizedSearchCriteria(queryBuilder, false, queryText, "koskiPersonOID");
           addTokenizedSearchCriteria(queryBuilder, false, queryText, "koskiStudentOIDs");
+          addTokenizedSearchCriteria(queryBuilder, false, queryText, "refId");
+          addTokenizedSearchCriteria(queryBuilder, false, queryText, "users.refId");
           queryBuilder.append(")");
         }
 
@@ -290,6 +310,8 @@ public class PersonDAO extends PyramusEntityDAO<Person> {
           addTokenizedSearchCriteria(queryBuilder, "staffMemberTitles", queryText, false);
           addTokenizedSearchCriteria(queryBuilder, "staffMemberEmails", queryText, false);
           addTokenizedSearchCriteria(queryBuilder, "staffMemberTags", queryText, false);
+          addTokenizedSearchCriteria(queryBuilder, "refId", queryText, false);
+          addTokenizedSearchCriteria(queryBuilder, "users.refId", queryText, false);
           
           queryBuilder.append(")");
 
@@ -637,6 +659,8 @@ public class PersonDAO extends PyramusEntityDAO<Person> {
     keywordFieldAnalyzers.put("staffMemberEmails", keyWordAnalyzer);
     keywordFieldAnalyzers.put("koskiPersonOID", keyWordAnalyzer);
     keywordFieldAnalyzers.put("koskiStudentOIDs", keyWordAnalyzer);
+    keywordFieldAnalyzers.put("refId", keyWordAnalyzer);
+    keywordFieldAnalyzers.put("users.refId", keyWordAnalyzer);
     
     return new PerFieldAnalyzerWrapper(new StandardAnalyzer(), keywordFieldAnalyzers);
   }

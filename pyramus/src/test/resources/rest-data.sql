@@ -78,42 +78,42 @@ values
   (14, 'stuproleader@bogusmail.com', true, 14, 0, 1);
 
 insert into 
-  Person (id, version, birthday, sex, socialSecurityNumber, basicInfo, secureInfo)
+  Person (id, version, birthday, sex, socialSecurityNumber, basicInfo, secureInfo, refId)
 values 
-  (1, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '123411-7890', 'Test staff #1', false),
-  (2, 1, STR_TO_DATE('1 1 1970', '%d %m %Y'), 'MALE', '012345535-8901', 'Test staff #2', false),
-  (3, 1, STR_TO_DATE('1 1 1990', '%d %m %Y'), 'FEMALE', '123456-7890', 'Test student #1', false),
-  (4, 1, STR_TO_DATE('1 1 1990', '%d %m %Y'), 'MALE', '01234567-8901', 'Test student #2', false),
-  (5, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '121213-7890', 'Test User #1', false),
-  (6, 1, STR_TO_DATE('1 1 1970', '%d %m %Y'), 'MALE', '131214-8901', 'Test Manager #1', false),
-  (7, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '121216-7891', 'Test administrator #1', false),
-  (8, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '121217-7892', 'Test Student #1', false),
-  (9, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '000000-0000', 'Trusted System', false),
-  (10, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '000100-0000', 'Study Guider', false),
-  (11, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '000010-0000', 'Teacher', false),
-  (12, 1, STR_TO_DATE('1 1 1981', '%d %m %Y'), 'FEMALE', '000100-0000', 'SPLeader', false),
-  (13, 1, STR_TO_DATE('1 1 1981', '%d %m %Y'), 'FEMALE', '000100-0000', 'Test Student #2', false),
-  (14, 1, STR_TO_DATE('1 1 1956', '%d %m %Y'), 'MALE', '010100-2000', 'Closed', false),
-  (15, 1, STR_TO_DATE('1 1 1957', '%d %m %Y'), 'MALE', '010100-3000', 'Student Parent', false);
+  (1, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '123411-7890', 'Test staff #1', false, '1d7f0d612bc04b118f7a67cd29c1c2b1'),
+  (2, 1, STR_TO_DATE('1 1 1970', '%d %m %Y'), 'MALE', '012345535-8901', 'Test staff #2', false, '1d7f0d612bc04b118f7a67cd29c1c2b2'),
+  (3, 1, STR_TO_DATE('1 1 1990', '%d %m %Y'), 'FEMALE', '123456-7890', 'Test student #1', false, '1d7f0d612bc04b118f7a67cd29c1c2b3'),
+  (4, 1, STR_TO_DATE('1 1 1990', '%d %m %Y'), 'MALE', '01234567-8901', 'Test student #2', false, '1d7f0d612bc04b118f7a67cd29c1c2b4'),
+  (5, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '121213-7890', 'Test User #1', false, '1d7f0d612bc04b118f7a67cd29c1c2b5'),
+  (6, 1, STR_TO_DATE('1 1 1970', '%d %m %Y'), 'MALE', '131214-8901', 'Test Manager #1', false, '1d7f0d612bc04b118f7a67cd29c1c2b6'),
+  (7, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '121216-7891', 'Test administrator #1', false, '1d7f0d612bc04b118f7a67cd29c1c2b7'),
+  (8, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '121217-7892', 'Test Student #1', false, '1d7f0d612bc04b118f7a67cd29c1c2b8'),
+  (9, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '000000-0000', 'Trusted System', false, '1d7f0d612bc04b118f7a67cd29c1c2b9'),
+  (10, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '000100-0000', 'Study Guider', false, '1d7f0d612bc04b118f7a67cd29c1c2ba'),
+  (11, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '000010-0000', 'Teacher', false, '1d7f0d612bc04b118f7a67cd29c1c2bb'),
+  (12, 1, STR_TO_DATE('1 1 1981', '%d %m %Y'), 'FEMALE', '000100-0000', 'SPLeader', false, '1d7f0d612bc04b118f7a67cd29c1c2bc'),
+  (13, 1, STR_TO_DATE('1 1 1981', '%d %m %Y'), 'FEMALE', '000100-0000', 'Test Student #2', false, '1d7f0d612bc04b118f7a67cd29c1c2bd'),
+  (14, 1, STR_TO_DATE('1 1 1956', '%d %m %Y'), 'MALE', '010100-2000', 'Closed', false, '1d7f0d612bc04b118f7a67cd29c1c2be'),
+  (15, 1, STR_TO_DATE('1 1 1957', '%d %m %Y'), 'MALE', '010100-3000', 'Student Parent', false, '1d7f0d612bc04b118f7a67cd29c1c2bf');
   
 insert into
-  User (id, person_id, firstName, lastName, contactInfo, version, archived)
+  User (id, person_id, firstName, lastName, contactInfo, version, archived, refId)
 values 
-  (1, 1, 'Test Guest', 'User #1', 5, 1, false),
-  (2, 2, 'Test Guest', 'User #2', 6, 1, false),
-  (3, 3, 'Tanya', 'Test #1', 3, 1, false),
-  (4, 4, 'David', 'Test #2', 4, 1, false),
-  (5, 5, 'Test User', 'User #3', 7, 1, false),
-  (6, 6, 'Test Manager', 'User #4', 8, 1, false),
-  (7, 7, 'Test Administrator', 'User #5', 9, 1, false),
-  (8, 8, 'Test Student', 'User #4', 10, 1, false),
-  (9, 9, 'Trusted System', 'Trusted system user', 11, 1, false),
-  (10, 10, 'Study Guider', 'Study Guider user', 12, 1, false),
-  (11, 11, 'Teacher', 'Teacher user', 13, 1, false),
-  (12, 12, 'SPLeader', 'SPLeader user', 14, 1, false),
-  (13, 13, 'Test Student2', 'User #4', 15, 1, false),
-  (14, 14, 'Test Closed', 'User #14', 16, 1, false),
-  (15, 15, 'Test Student Parent', 'User #15', 17, 1, false);
+  (1, 1, 'Test Guest', 'User #1', 5, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b1'),
+  (2, 2, 'Test Guest', 'User #2', 6, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b2'),
+  (3, 3, 'Tanya', 'Test #1', 3, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b3'),
+  (4, 4, 'David', 'Test #2', 4, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b4'),
+  (5, 5, 'Test User', 'User #3', 7, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b5'),
+  (6, 6, 'Test Manager', 'User #4', 8, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b6'),
+  (7, 7, 'Test Administrator', 'User #5', 9, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b7'),
+  (8, 8, 'Test Student', 'User #4', 10, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b8'),
+  (9, 9, 'Trusted System', 'Trusted system user', 11, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b9'),
+  (10, 10, 'Study Guider', 'Study Guider user', 12, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2ba'),
+  (11, 11, 'Teacher', 'Teacher user', 13, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2bb'),
+  (12, 12, 'SPLeader', 'SPLeader user', 14, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2bc'),
+  (13, 13, 'Test Student2', 'User #4', 15, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2bd'),
+  (14, 14, 'Test Closed', 'User #14', 16, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2be'),
+  (15, 15, 'Test Student Parent', 'User #15', 17, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2bf');
 
 update Person p
 set p.defaultUser_id = p.id;
