@@ -189,6 +189,7 @@
       <fmt:message key="students.viewStudentGroup.pageTitle">
         <fmt:param value="${studentGroup.name}"/>
       </fmt:message>
+      <a href="${pageContext.request.contextPath}/students/editstudentgroup.page?studentgroup=${studentGroup.id}" class="pyramusViewLink pyramusViewLinkEdit"><fmt:message key="students.viewStudentGroup.editStudentGroupRelatedActionLabel"/></a>
     </h1>
   
     <div class="genericFormContainer">
@@ -232,16 +233,67 @@
           <div>${fn:replace(studentGroup.description, newLineChar, "<br/>")}</div>
         </div>
 
-        <div class="genericFormSection">
+		<div class="genericFormSection">
           <jsp:include page="/templates/generic/fragments/formtitle.jsp">
             <jsp:param name="titleLocale" value="students.viewStudentGroup.usersTitle" />
             <jsp:param name="helpLocale" value="students.viewStudentGroup.usersHelp" />
           </jsp:include>
-          <div>
-            <c:forEach var="user" items="${studentGroup.users}">
-              <div>${user.staffMember.fullName}</div>
-            </c:forEach>
-          </div>
+          <table style="width: auto; border-spacing: 8px 0;">
+		    <thead>
+		      <tr>
+		        <th style="width: 250px;"></th>
+		        <th style="width: 100px;">
+		          <fmt:message key="students.editStudentGroup.usersTableGroupAdvisorHeader"/>
+		        </th>
+		        <th style="width: 100px;">
+		          <fmt:message key="students.editStudentGroup.usersTableStudyAdvisorHeader"/>
+		        </th>
+		        <th style="width: 100px;">
+		          <fmt:message key="students.editStudentGroup.usersTableSpecialEducationTeacherHeader"/>
+		        </th>
+		        <th style="width: 100px;">
+		          <fmt:message key="students.editStudentGroup.usersTableMessageRecipientHeader"/>
+		        </th>
+		      </tr>
+		    </thead>
+		    <tbody>
+		      <c:forEach var="user" items="${studentGroup.users}">
+		        <tr>
+		          <td>${user.staffMember.fullName}</td>
+		          <td>
+		            <input type="checkbox" disabled="disabled"
+		              <c:if test="${user.groupAdvisor}">checked="checked"</c:if> />
+		          </td>
+		          <td>
+		            <input type="checkbox" disabled="disabled"
+		              <c:if test="${user.studyAdvisor}">checked="checked"</c:if> />
+		          </td>
+		          <td>
+		            <input type="checkbox" disabled="disabled"
+		              <c:if test="${user.specialEducationTeacher}">checked="checked"</c:if> />
+		          </td>
+		          <td>
+		            <input type="checkbox" disabled="disabled"
+		              <c:if test="${user.messageRecipient}">checked="checked"</c:if> />
+		          </td>
+		        </tr>
+		      </c:forEach>
+		    </tbody>
+		  </table>
+        </div>
+        <div class="genericFormSection">
+          <jsp:include page="/templates/generic/fragments/formtitle.jsp">
+            <jsp:param name="titleLocale" value="students.editStudentGroup.guidanceGroupTitle"/>
+            <jsp:param name="helpLocale" value="students.editStudentGroup.guidanceGroupHelp"/>
+          </jsp:include>
+
+          <c:if test="${studentGroup.guidanceGroup}">
+            <input type="checkbox" disabled id="guidanceGroup" name="guidanceGroup" value="true" checked="checked" />
+          </c:if>
+          <c:if test="${not studentGroup.guidanceGroup}">
+            <input type="checkbox" disabled id="guidanceGroup" name="guidanceGroup" value="true" />
+          </c:if>
+          <fmt:message key="students.editStudentGroup.guidanceGroupLabel" />
         </div>          
       </div>
   
