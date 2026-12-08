@@ -406,6 +406,7 @@
       <fmt:message key="students.editStudentGroup.pageTitle">
         <fmt:param value="${studentGroup.name}"/>
       </fmt:message>
+      <a href="${pageContext.request.contextPath}/students/viewstudentgroup.page?studentgroup=${studentGroup.id}" class="pyramusViewLink pyramusViewLinkEye"><fmt:message key="students.manageStudentGroupContactEntries.basicTabRelatedActionsViewStudentGroupLabel"/></a>
     </h1>
     
     <div id="createStudentGroupCreateFormContainer">
