@@ -1541,9 +1541,9 @@
             '<td>{{email}}</td>' +
             '<td width="100px">{{statusText}}</td>' +
             '<td width="200px" title="{{continuedViewPermissionModifiedText}}">{{continuedViewPermissionText}}</td>' +
-            '<td width="22px" style="padding:0px 4px;"><img class="ixTableCellEditorButton" title="{{refreshTooltip}}" src="/gfx/icons/16x16/actions/refresh.png" onclick="openRefreshStudentParentInvitationDialog({{studentId}}, {{invitationId}});"/></td>' +
-            '<td width="22px" style="padding:0px 4px;"><img class="ixTableCellEditorButton" title="{{editTooltip}}" src="/gfx/accessories-text-editor.png" onclick="openEditStudentParentInvitationDialog({{studentId}}, {{invitationId}});"/></td>' +
-            '<td width="22px" style="padding:0px 4px;"><img class="ixTableCellEditorButton" title="{{deleteTooltip}}" src="/gfx/edit-delete.png" onclick="openRemoveStudentParentInvitationDialog({{studentId}}, {{invitationId}});" /></td>'
+            '<td width="22px" style="padding:0px 4px;"><button class="imageButton" {{refreshDisabled}} onclick="openRefreshStudentParentInvitationDialog({{studentId}}, {{invitationId}});"><img title="{{refreshTooltip}}" src="/gfx/icons/16x16/actions/refresh.png" /></button></td>' +
+            '<td width="22px" style="padding:0px 4px;"><button class="imageButton" onclick="openEditStudentParentInvitationDialog({{studentId}}, {{invitationId}});"><img title="{{editTooltip}}" src="/gfx/accessories-text-editor.png" /></button></td>' +
+            '<td width="22px" style="padding:0px 4px;"><button class="imageButton" onclick="openRemoveStudentParentInvitationDialog({{studentId}}, {{invitationId}});"><img title="{{deleteTooltip}}" src="/gfx/edit-delete.png" /></button></td>'
             , syntax);
 
         const staticProps = {
@@ -1557,6 +1557,7 @@
           for (const studentParent of studentParentData) {
             studentParent["statusText"] = getLocale().getText(studentParent.expired ? "students.viewStudent.parentInvitationsTable.status.expired" : "students.viewStudent.parentInvitationsTable.status.invited");
             studentParent["continuedViewPermissionText"] = studentParent.continuedViewPermission ? getLocale().getText("students.viewStudent.parentTables.continuedViewPermissionAbbr") : "";
+            studentParent["refreshDisabled"] = studentParent.refreshable ? "" : "disabled";
 
             if (studentParent.continuedViewPermissionModified || studentParent.continuedViewPermission) {
               const modifyStatus = getLocale().getText(studentParent.continuedViewPermission === true ? "students.viewStudent.parentTables.continuedViewPermissionGranted" : "students.viewStudent.parentTables.continuedViewPermissionProhibited");

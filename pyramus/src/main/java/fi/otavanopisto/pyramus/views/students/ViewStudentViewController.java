@@ -248,6 +248,8 @@ public class ViewStudentViewController extends PyramusViewController2 implements
     
     pageRequestContext.getRequest().setAttribute("person", person);
 
+    boolean studentIsUnderage = Boolean.TRUE.equals(person.isUnderAge());
+    
     StaffMember staffMember = staffMemberDAO.findByPerson(person);
     pageRequestContext.getRequest().setAttribute("staffMember", staffMember);
     
@@ -930,6 +932,7 @@ public class ViewStudentViewController extends PyramusViewController2 implements
         studentParentJSON.put("firstName", studentParentInvitation.getFirstName());
         studentParentJSON.put("lastName", studentParentInvitation.getLastName());
         studentParentJSON.put("email", studentParentInvitation.getEmail());
+        studentParentJSON.put("refreshable", studentIsUnderage || studentParentInvitation.isContinuedViewPermission());
         studentParentJSON.put("continuedViewPermission", studentParentInvitation.isContinuedViewPermission());
         studentParentJSON.put("continuedViewPermissionModified", studentParentInvitation.getContinuedViewPermissionModified() != null
             ? studentParentInvitation.getContinuedViewPermissionModified().getTime() : null);

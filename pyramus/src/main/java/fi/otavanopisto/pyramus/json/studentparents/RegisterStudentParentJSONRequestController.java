@@ -1,7 +1,5 @@
 package fi.otavanopisto.pyramus.json.studentparents;
 
-import org.apache.commons.lang3.StringUtils;
-
 import fi.internetix.smvc.SmvcRuntimeException;
 import fi.internetix.smvc.StatusCode;
 import fi.internetix.smvc.controllers.JSONRequestContext;
@@ -22,6 +20,7 @@ import fi.otavanopisto.pyramus.framework.UserUtils;
 import fi.otavanopisto.pyramus.plugin.auth.AuthenticationException;
 import fi.otavanopisto.pyramus.plugin.auth.AuthenticationProviderVault;
 import fi.otavanopisto.pyramus.plugin.auth.InternalAuthenticationProvider;
+import fi.otavanopisto.pyramus.util.StringUtils;
 
 /**
  * The controller responsible of logging in the user with the credentials he has provided. 
@@ -59,13 +58,7 @@ public class RegisterStudentParentJSONRequestController extends JSONRequestContr
      * - Student cannot be archived
      * - Student must be underage
      */
-    boolean isValidStudent = 
-        studentParentInvitation != null && 
-        !studentParentInvitation.isExpired() &&
-        studentParentInvitation.getStudent() != null &&
-        studentParentInvitation.getStudent().getPerson() != null &&
-        Boolean.FALSE.equals(studentParentInvitation.getStudent().getArchived()) &&
-        Boolean.TRUE.equals(studentParentInvitation.getStudent().getPerson().isUnderAge());
+    boolean isValidStudent = UserUtils.isValidInvitation(studentParentInvitation);
     
     // Validate
     if (!isValidStudent || StringUtils.isBlank(ssnConfirm) || !StringUtils.equalsIgnoreCase(ssnConfirm, studentParentInvitation.getStudent().getPerson().getSocialSecurityNumber())) {

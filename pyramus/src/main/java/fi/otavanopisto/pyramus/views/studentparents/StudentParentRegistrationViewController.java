@@ -1,7 +1,5 @@
 package fi.otavanopisto.pyramus.views.studentparents;
 
-import org.apache.commons.lang3.StringUtils;
-
 import fi.internetix.smvc.SmvcRuntimeException;
 import fi.internetix.smvc.controllers.PageRequestContext;
 import fi.internetix.smvc.controllers.RequestContext;
@@ -13,7 +11,9 @@ import fi.otavanopisto.pyramus.domainmodel.users.StudentParentInvitation;
 import fi.otavanopisto.pyramus.framework.PyramusRequestControllerAccess;
 import fi.otavanopisto.pyramus.framework.PyramusStatusCode;
 import fi.otavanopisto.pyramus.framework.PyramusViewController2;
+import fi.otavanopisto.pyramus.framework.UserUtils;
 import fi.otavanopisto.pyramus.plugin.auth.AuthenticationProviderVault;
+import fi.otavanopisto.pyramus.util.StringUtils;
 
 public class StudentParentRegistrationViewController extends PyramusViewController2 {
 
@@ -35,7 +35,7 @@ public class StudentParentRegistrationViewController extends PyramusViewControll
       StudentParentInvitationDAO studentParentInvitationDAO = DAOFactory.getInstance().getStudentParentInvitationDAO();
       String hash = StringUtils.trim(requestContext.getString("c"));
       StudentParentInvitation invitation = studentParentInvitationDAO.findByHash(hash);
-      boolean invalidInvitation = invitation == null || invitation.isExpired();
+      boolean invalidInvitation = !UserUtils.isValidInvitation(invitation);
       boolean invalidLogin = false;
       
       if (requestContext.isLoggedIn()) {
