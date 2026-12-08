@@ -261,21 +261,17 @@
 		        <tr>
 		          <td>${user.staffMember.fullName}</td>
 		          <td>
-		            <input type="checkbox" disabled="disabled"
-		              <c:if test="${user.groupAdvisor}">checked="checked"</c:if> />
-		          </td>
-		          <td>
-		            <input type="checkbox" disabled="disabled"
-		              <c:if test="${user.studyAdvisor}">checked="checked"</c:if> />
-		          </td>
-		          <td>
-		            <input type="checkbox" disabled="disabled"
-		              <c:if test="${user.specialEducationTeacher}">checked="checked"</c:if> />
-		          </td>
-		          <td>
-		            <input type="checkbox" disabled="disabled"
-		              <c:if test="${user.messageRecipient}">checked="checked"</c:if> />
-		          </td>
+  					<input type="checkbox" disabled="disabled" ${user.groupAdvisor ? 'checked="checked"' : ''} />
+				  </td>
+				  <td>
+  					<input type="checkbox" disabled="disabled" ${user.studyAdvisor ? 'checked="checked"' : ''} />
+				  </td>
+				  <td>
+  					<input type="checkbox" disabled="disabled" ${user.specialEducationTeacher ? 'checked="checked"' : ''} />
+				  </td>
+				  <td>
+  					<input type="checkbox" disabled="disabled" ${user.messageRecipient ? 'checked="checked"' : ''} />
+				  </td>
 		        </tr>
 		      </c:forEach>
 		    </tbody>
@@ -286,13 +282,7 @@
             <jsp:param name="titleLocale" value="students.editStudentGroup.guidanceGroupTitle"/>
             <jsp:param name="helpLocale" value="students.editStudentGroup.guidanceGroupHelp"/>
           </jsp:include>
-
-          <c:if test="${studentGroup.guidanceGroup}">
-            <input type="checkbox" disabled id="guidanceGroup" name="guidanceGroup" value="true" checked="checked" />
-          </c:if>
-          <c:if test="${not studentGroup.guidanceGroup}">
-            <input type="checkbox" disabled id="guidanceGroup" name="guidanceGroup" value="true" />
-          </c:if>
+          <input type="checkbox" disabled id="guidanceGroup" name="guidanceGroup" value="true" ${studentGroup.guidanceGroup ? 'checked="checked"' : ''} />
           <fmt:message key="students.editStudentGroup.guidanceGroupLabel" />
         </div>          
       </div>
