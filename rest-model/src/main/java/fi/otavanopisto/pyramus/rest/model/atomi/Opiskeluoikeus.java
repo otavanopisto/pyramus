@@ -1,10 +1,8 @@
 package fi.otavanopisto.pyramus.rest.model.atomi;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.HashSet;
-import java.util.Set;
-
-import fi.otavanopisto.pyramus.atomi.AtomiReportType;
 
 public class Opiskeluoikeus {
 
@@ -72,15 +70,15 @@ public class Opiskeluoikeus {
     this.koulutusohjelma = koulutusohjelma;
   }
 
-  public void addSaatavillaOlevaDokumentti(AtomiReportType type) {
+  public void addSaatavillaOlevaDokumentti(Dokumentti type) {
     saatavillaOlevatDokumentit.add(type);
   }
   
-  public Set<AtomiReportType> getSaatavillaOlevatDokumentit() {
+  public Collection<Dokumentti> getSaatavillaOlevatDokumentit() {
     return saatavillaOlevatDokumentit;
   }
 
-  public void setSaatavillaOlevatDokumentit(Set<AtomiReportType> saatavillaOlevatDokumentit) {
+  public void setSaatavillaOlevatDokumentit(Collection<Dokumentti> saatavillaOlevatDokumentit) {
     this.saatavillaOlevatDokumentit = saatavillaOlevatDokumentit;
   }
 
@@ -92,5 +90,5 @@ public class Opiskeluoikeus {
   private OpiskeluoikeudenTila tila;
   private Opiskelija opiskelija;
   private AtomiViittaus koulutusohjelma;
-  private Set<AtomiReportType> saatavillaOlevatDokumentit = new HashSet<>();
+  private Collection<Dokumentti> saatavillaOlevatDokumentit = new HashSet<>();
 }

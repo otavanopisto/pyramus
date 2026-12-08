@@ -11,6 +11,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 
 import javax.persistence.Basic;
 import javax.persistence.Column;
@@ -26,6 +27,7 @@ import javax.persistence.Lob;
 import javax.persistence.OneToMany;
 import javax.persistence.OneToOne;
 import javax.persistence.PersistenceException;
+import javax.persistence.PrePersist;
 import javax.persistence.TableGenerator;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
@@ -1068,6 +1070,17 @@ public class Person implements ContextReference {
     }
     return result;
   }
+
+  public String getRefId() {
+    return refId;
+  }
+
+  @PrePersist
+  protected void onCreate() {
+    if (this.refId == null) {
+      this.refId = UUID.randomUUID().toString().replace("-", "");
+    }
+  }  
   
   @Id
   @GeneratedValue(strategy = GenerationType.TABLE, generator = "Person")
@@ -1078,6 +1091,10 @@ public class Person implements ContextReference {
   @Version
   @Column(nullable = false)
   private Long version;
+
+  @Column(length = 32, unique = true, nullable = false, updatable = false)
+  @Field(store = Store.NO)
+  private String refId;
   
   @Column
   @Temporal(value = TemporalType.DATE)

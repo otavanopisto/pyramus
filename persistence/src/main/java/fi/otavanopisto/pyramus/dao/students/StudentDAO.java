@@ -292,6 +292,26 @@ public class StudentDAO extends PyramusEntityDAO<Student> {
     studentUpdatedEvent.fire(new StudentUpdatedEvent(student.getId()));
   }
   
+  /**
+   * Finds a Student by refId. Note: may return archived students.
+   * 
+   * @param refId
+   * @return
+   */
+  public Student findByRefId(String refId) {
+    EntityManager entityManager = getEntityManager(); 
+    
+    CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
+    CriteriaQuery<Student> criteria = criteriaBuilder.createQuery(Student.class);
+    Root<Student> root = criteria.from(Student.class);
+    
+    criteria
+      .select(root)
+      .where(criteriaBuilder.equal(root.get(Student_.refId), refId));
+    
+    return getSingleResult(entityManager.createQuery(criteria));
+  }
+
   public Long countByStudyEndReason(StudentStudyEndReason studyEndReason) {
     EntityManager entityManager = getEntityManager();
     
@@ -479,7 +499,7 @@ public class StudentDAO extends PyramusEntityDAO<Student> {
     return query.getResultList();
   }
 
-  public List<Student> listBy(Collection<Organization> organizations, String ssn, String lastname, StudyProgramme studyProgramme, Set<Long> studentIds, 
+  public List<Student> listBy(Collection<Organization> organizations, String ssn, String lastname, StudyProgramme studyProgramme, Set<String> studentRefIds, 
       Date graduationDateStart, Date graduationDateEnd, Integer firstResult, Integer maxResults) {
     EntityManager entityManager = getEntityManager(); 
     
@@ -511,8 +531,8 @@ public class StudentDAO extends PyramusEntityDAO<Student> {
       predicates.add(criteriaBuilder.equal(root.get(Student_.studyProgramme), studyProgramme));
     }
     
-    if (CollectionUtils.isNotEmpty(studentIds)) {
-      predicates.add(root.get(Student_.id).in(studentIds));
+    if (CollectionUtils.isNotEmpty(studentRefIds)) {
+      predicates.add(root.get(Student_.refId).in(studentRefIds));
     }
     
     if (graduationDateStart != null || graduationDateEnd != null) {
