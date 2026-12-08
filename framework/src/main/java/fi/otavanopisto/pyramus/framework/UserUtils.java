@@ -23,6 +23,7 @@ import fi.otavanopisto.pyramus.domainmodel.base.StudyProgramme;
 import fi.otavanopisto.pyramus.domainmodel.students.Student;
 import fi.otavanopisto.pyramus.domainmodel.users.Role;
 import fi.otavanopisto.pyramus.domainmodel.users.StaffMember;
+import fi.otavanopisto.pyramus.domainmodel.users.StudentParentInvitation;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
 import fi.otavanopisto.pyramus.security.impl.Permissions;
 import fi.otavanopisto.pyramus.security.impl.permissions.OrganizationPermissions;
@@ -305,6 +306,31 @@ public class UserUtils {
     }
     
     return false;
+  }
+
+  /**
+   * Returns true if the given student parent invitation can be considered valid. Checks the following:
+   * - Invitation must exist and cannot be expired
+   * - Invitation must point to a student that is not archived and hasn't ended their studies
+   * - The student has to be either underage or the invitation needs continued view permission
+   * 
+   * @param invitation
+   * @return
+   */
+  public static boolean isValidInvitation(StudentParentInvitation invitation) {
+    // Basic checks
+    boolean isValidInvitation = 
+        invitation != null && 
+        !invitation.isExpired() &&
+        invitation.getStudent() != null &&
+        invitation.getStudent().getPerson() != null &&
+        Boolean.FALSE.equals(invitation.getStudent().getArchived()) &&
+        !invitation.getStudent().getHasFinishedStudies();
+    
+    // Check that the student is either underage or that the invitation is extended
+    isValidInvitation = isValidInvitation && (Boolean.TRUE.equals(invitation.getStudent().getPerson().isUnderAge()) || invitation.isContinuedViewPermission());
+
+    return isValidInvitation;
   }
   
 }

@@ -930,6 +930,7 @@ public class ViewStudentViewController extends PyramusViewController2 implements
         studentParentJSON.put("firstName", studentParentInvitation.getFirstName());
         studentParentJSON.put("lastName", studentParentInvitation.getLastName());
         studentParentJSON.put("email", studentParentInvitation.getEmail());
+        studentParentJSON.put("refreshable", UserUtils.isValidInvitation(studentParentInvitation));
         studentParentJSON.put("continuedViewPermission", studentParentInvitation.isContinuedViewPermission());
         studentParentJSON.put("continuedViewPermissionModified", studentParentInvitation.getContinuedViewPermissionModified() != null
             ? studentParentInvitation.getContinuedViewPermissionModified().getTime() : null);

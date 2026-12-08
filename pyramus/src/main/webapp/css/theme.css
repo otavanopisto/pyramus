@@ -246,6 +246,24 @@ a[target="_blank"]::after {
   -webkit-border-radius:5px;
 }
 
+/* Button-tag containing an image */
+
+.imageButton {
+  border: 1px solid #739de7;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-color: #fff;
+  border-radius: 5px;
+  cursor: pointer;
+  padding: 2px;
+}
+
+.imageButton:disabled {
+  cursor: not-allowed;
+  filter: grayscale(100%);
+  opacity: 0.4;
+}
+
 /* ixTable styling */
 
 .ixTableCellPointer .ixTableCell {
