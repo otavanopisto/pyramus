@@ -58,13 +58,7 @@ public class RegisterStudentParentJSONRequestController extends JSONRequestContr
      * - Student cannot be archived
      * - Student must be underage
      */
-    boolean isValidStudent = 
-        studentParentInvitation != null && 
-        !studentParentInvitation.isExpired() &&
-        studentParentInvitation.getStudent() != null &&
-        studentParentInvitation.getStudent().getPerson() != null &&
-        Boolean.FALSE.equals(studentParentInvitation.getStudent().getArchived()) &&
-        Boolean.TRUE.equals(studentParentInvitation.getStudent().getPerson().isUnderAge());
+    boolean isValidStudent = UserUtils.isValidInvitation(studentParentInvitation);
     
     // Validate
     if (!isValidStudent || StringUtils.isBlank(ssnConfirm) || !StringUtils.equalsIgnoreCase(ssnConfirm, studentParentInvitation.getStudent().getPerson().getSocialSecurityNumber())) {

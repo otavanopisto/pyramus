@@ -11,6 +11,7 @@ import fi.otavanopisto.pyramus.domainmodel.users.User;
 import fi.otavanopisto.pyramus.framework.PyramusStatusCode;
 import fi.otavanopisto.pyramus.framework.PyramusViewController;
 import fi.otavanopisto.pyramus.framework.UserRole;
+import fi.otavanopisto.pyramus.framework.UserUtils;
 import fi.otavanopisto.pyramus.plugin.auth.AuthenticationProviderVault;
 import fi.otavanopisto.pyramus.util.StringUtils;
 
@@ -30,7 +31,7 @@ public class StudentParentRegistrationViewController extends PyramusViewControll
       StudentParentInvitationDAO studentParentInvitationDAO = DAOFactory.getInstance().getStudentParentInvitationDAO();
       String hash = StringUtils.trim(requestContext.getString("c"));
       StudentParentInvitation invitation = studentParentInvitationDAO.findByHash(hash);
-      boolean invalidInvitation = invitation == null || invitation.isExpired();
+      boolean invalidInvitation = !UserUtils.isValidInvitation(invitation);
       boolean invalidLogin = false;
       
       if (requestContext.isLoggedIn()) {

@@ -29,7 +29,6 @@ import fi.otavanopisto.pyramus.domainmodel.grading.Grade;
 import fi.otavanopisto.pyramus.domainmodel.grading.GradingScale;
 import fi.otavanopisto.pyramus.domainmodel.users.StaffMember;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
-import fi.otavanopisto.pyramus.framework.DateUtils;
 import fi.otavanopisto.pyramus.rest.annotation.AuthScope;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit.Handling;
@@ -44,6 +43,7 @@ import fi.otavanopisto.pyramus.rest.model.composite.CompositeAssessmentRequest;
 import fi.otavanopisto.pyramus.rest.model.composite.CompositeGrade;
 import fi.otavanopisto.pyramus.rest.model.composite.CompositeGradingScale;
 import fi.otavanopisto.pyramus.security.impl.SessionController;
+import fi.otavanopisto.pyramus.util.DateUtils;
 
 @Path("/composite")
 @Produces(MediaType.APPLICATION_JSON)
@@ -165,8 +165,14 @@ public class CompositeRESTService {
         }
         assessmentRequest.setFirstName(firstName);
         assessmentRequest.setLastName(courseStudent.getStudent().getLastName());
-        assessmentRequest.setStudyProgramme(courseStudent.getStudent().getStudyProgramme().getName());
+        String studyProgrammeName = courseStudent.getStudent().getStudyProgramme().getName();
+        Date studyEndDate = courseStudent.getStudent().getStudyEndDate(); 
+        if (studyEndDate != null && studyEndDate.before(new Date())) {
+          studyProgrammeName = String.format("%s*", studyProgrammeName);
+        }
+        assessmentRequest.setStudyProgramme(studyProgrammeName);
         assessmentRequest.setUserId(courseStudent.getStudent().getId());
+        assessmentRequest.setDeadline(courseAssessmentRequest == null ? null : courseAssessmentRequest.getDeadline());
         assessmentRequests.add(assessmentRequest);
       }
     }
@@ -238,8 +244,14 @@ public class CompositeRESTService {
         }
         assessmentRequest.setFirstName(firstName);
         assessmentRequest.setLastName(courseAssessmentRequest.getCourseStudent().getStudent().getLastName());
-        assessmentRequest.setStudyProgramme(courseAssessmentRequest.getCourseStudent().getStudent().getStudyProgramme().getName());
+        String studyProgrammeName = courseAssessmentRequest.getCourseStudent().getStudent().getStudyProgramme().getName();
+        Date studyEndDate = courseAssessmentRequest.getCourseStudent().getStudent().getStudyEndDate(); 
+        if (studyEndDate != null && studyEndDate.before(new Date())) {
+          studyProgrammeName = String.format("%s*", studyProgrammeName);
+        }
+        assessmentRequest.setStudyProgramme(studyProgrammeName);
         assessmentRequest.setUserId(courseAssessmentRequest.getCourseStudent().getStudent().getId());
+        assessmentRequest.setDeadline(courseAssessmentRequest.getDeadline());
         assessmentRequests.add(assessmentRequest);
       }
     }

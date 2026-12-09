@@ -1541,9 +1541,9 @@
             '<td>{{email}}</td>' +
             '<td width="100px">{{statusText}}</td>' +
             '<td width="200px" title="{{continuedViewPermissionModifiedText}}">{{continuedViewPermissionText}}</td>' +
-            '<td width="22px" style="padding:0px 4px;"><img class="ixTableCellEditorButton" title="{{refreshTooltip}}" src="/gfx/icons/16x16/actions/refresh.png" onclick="openRefreshStudentParentInvitationDialog({{studentId}}, {{invitationId}});"/></td>' +
-            '<td width="22px" style="padding:0px 4px;"><img class="ixTableCellEditorButton" title="{{editTooltip}}" src="/gfx/accessories-text-editor.png" onclick="openEditStudentParentInvitationDialog({{studentId}}, {{invitationId}});"/></td>' +
-            '<td width="22px" style="padding:0px 4px;"><img class="ixTableCellEditorButton" title="{{deleteTooltip}}" src="/gfx/edit-delete.png" onclick="openRemoveStudentParentInvitationDialog({{studentId}}, {{invitationId}});" /></td>'
+            '<td width="22px" style="padding:0px 4px;"><button class="imageButton" {{refreshDisabled}} onclick="openRefreshStudentParentInvitationDialog({{studentId}}, {{invitationId}});"><img title="{{refreshTooltip}}" src="/gfx/icons/16x16/actions/refresh.png" /></button></td>' +
+            '<td width="22px" style="padding:0px 4px;"><button class="imageButton" onclick="openEditStudentParentInvitationDialog({{studentId}}, {{invitationId}});"><img title="{{editTooltip}}" src="/gfx/accessories-text-editor.png" /></button></td>' +
+            '<td width="22px" style="padding:0px 4px;"><button class="imageButton" onclick="openRemoveStudentParentInvitationDialog({{studentId}}, {{invitationId}});"><img title="{{deleteTooltip}}" src="/gfx/edit-delete.png" /></button></td>'
             , syntax);
 
         const staticProps = {
@@ -1557,6 +1557,7 @@
           for (const studentParent of studentParentData) {
             studentParent["statusText"] = getLocale().getText(studentParent.expired ? "students.viewStudent.parentInvitationsTable.status.expired" : "students.viewStudent.parentInvitationsTable.status.invited");
             studentParent["continuedViewPermissionText"] = studentParent.continuedViewPermission ? getLocale().getText("students.viewStudent.parentTables.continuedViewPermissionAbbr") : "";
+            studentParent["refreshDisabled"] = studentParent.refreshable ? "" : "disabled";
 
             if (studentParent.continuedViewPermissionModified || studentParent.continuedViewPermission) {
               const modifyStatus = getLocale().getText(studentParent.continuedViewPermission === true ? "students.viewStudent.parentTables.continuedViewPermissionGranted" : "students.viewStudent.parentTables.continuedViewPermissionProhibited");
@@ -1593,8 +1594,8 @@
         var personVariables = JSDATA["personVariables"].evalJSON();
         var studentAdditionalContactInfos = JSDATA["studentAdditionalContactInfos"].evalJSON();
 
-        Event.observe($('koski-status'), 'click', toggleKoskiLogDetailsVisibility);
-        loadLogEntries(${person.id});
+        Event.observe($('koski-status'), 'click', Koski.toggleKoskiLogDetailsVisibility);
+        Koski.loadLogEntries(${person.id});
         <c:forEach var="student" items="${students}">
           <c:set var="isLukio" value="${student.studyProgramme.category.educationType.code == 'lukio'}"/>
 
@@ -2438,6 +2439,16 @@
           buttonElement.setAttribute("disabled", "disabled");
         }
       }
+      
+      function koskiQueuePerson(event) {
+        event.preventDefault();
+        Koski.queuePerson(${person.id});
+      }
+      
+      function koskiUpdateState(event) {
+        event.preventDefault();
+        Koski.loadLogEntries(${person.id});
+      }
     </script>
     
     <ix:extensionHook name="students.viewStudent.head" />
@@ -2460,7 +2471,9 @@
   <div id="koski-status-details" style="display: none;">
     <c:if test="${loggedUserRoles.contains(Role.ADMINISTRATOR)}">
       <div>
-        <a href="${pageContext.request.contextPath}/1/persons/persons/${person.id}/oppija" target="_blank">Oppija-JSON</a>
+        <a href="${pageContext.request.contextPath}/1/koski/persons/${person.id}/oppija" target="_blank">Oppija-JSON</a> |
+        <a href="#" onclick="koskiQueuePerson(event);">Lisää päivitysjonoon</a> |
+        <a href="#" onclick="koskiUpdateState(event);">Päivitä tila</a>
       </div>
     </c:if>
     <div id="koski-status-details-log"></div>
@@ -3845,6 +3858,15 @@
           
           <c:if test="${!matriculationCurriculumOk}">
             <div style="color: red; margin: 4px 0px;"><fmt:message key="students.viewStudent.matriculationUndescribedCurriculumError"/></div>
+          </c:if>
+          
+          <c:if test="${!empty matriculationPersonFlags}">
+            <h3><fmt:message key="matriculation.editEnrollment.specialArrangements"/></h3>
+            <ul style="padding-left: 25px">
+              <c:forEach var="matriculationPersonFlag" items="${matriculationPersonFlags}">
+                <li><fmt:message key="generic.matriculation.enrollmentFlags.${matriculationPersonFlag}"/></li>
+              </c:forEach>
+            </ul>
           </c:if>
           
           <c:forEach var="examTerm" items="${matriculationExamTerms}">

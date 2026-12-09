@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import javax.persistence.CascadeType;
@@ -23,6 +24,7 @@ import javax.persistence.ManyToOne;
 import javax.persistence.OneToMany;
 import javax.persistence.OneToOne;
 import javax.persistence.PersistenceException;
+import javax.persistence.PrePersist;
 import javax.persistence.TableGenerator;
 import javax.persistence.Transient;
 import javax.persistence.Version;
@@ -214,11 +216,26 @@ public class User implements fi.otavanopisto.security.User, ContextReference {
     return additionalContactInfos;
   }
 
+  public String getRefId() {
+    return refId;
+  }
+
+  @PrePersist
+  protected void onCreate() {
+    if (this.refId == null) {
+      this.refId = UUID.randomUUID().toString().replace("-", "");
+    }
+  }  
+  
   @Id
   @GeneratedValue(strategy=GenerationType.TABLE, generator="User")  
   @TableGenerator(name="User", allocationSize=1, table = "hibernate_sequences", pkColumnName = "sequence_name", valueColumnName = "sequence_next_hi_value")
   @DocumentId
   private Long id; 
+  
+  @Column(length = 32, unique = true, nullable = false, updatable = false)
+  @Field(store = Store.NO)
+  private String refId;
   
   @ManyToOne
   private Person person;

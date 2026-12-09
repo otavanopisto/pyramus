@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>fi.otavanopisto.pyramus</groupId>
   <artifactId>bom</artifactId>
-  <version>0.7.273-SNAPSHOT</version>
+  <version>0.7.280-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>Pyramus BOM</name>
   <url>https://github.com/otavanopisto/pyramus/</url>
@@ -89,9 +89,9 @@
 
     <json-lib.version>2.4</json-lib.version>
 
-    <!-- Freemarker -->
+    <!-- Freemarker version, check PyramusConsts if the version needs to be bumped there too -->
 
-    <freemarker.version>2.3.20</freemarker.version>
+    <freemarker.version>2.3.35</freemarker.version>
 
     <!-- Nimbusds OAuth SDK-->
 
@@ -99,7 +99,7 @@
 
     <!-- Pyramus -->
 
-    <pyramus.version>0.7.273-SNAPSHOT</pyramus.version>
+    <pyramus.version>0.7.280-SNAPSHOT</pyramus.version>
 
     <!-- Webapp-permission -->
 

@@ -103,7 +103,7 @@ import fi.otavanopisto.pyramus.domainmodel.users.StudentParentChild;
 import fi.otavanopisto.pyramus.domainmodel.users.StudentParentInvitation;
 import fi.otavanopisto.pyramus.domainmodel.users.UserVariable;
 import fi.otavanopisto.pyramus.domainmodel.users.UserVariableKey;
-import fi.otavanopisto.pyramus.framework.DateUtils;
+import fi.otavanopisto.pyramus.framework.StaffMemberProperties;
 import fi.otavanopisto.pyramus.rest.controller.CommonController;
 import fi.otavanopisto.pyramus.rest.controller.CourseController;
 import fi.otavanopisto.pyramus.rest.controller.MatriculationEligibilityController;
@@ -126,6 +126,7 @@ import fi.otavanopisto.pyramus.rest.model.UserRole;
 import fi.otavanopisto.pyramus.rest.model.VariableType;
 import fi.otavanopisto.pyramus.rest.model.students.StudentStudyPeriodType;
 import fi.otavanopisto.pyramus.rest.util.PyramusRestUtils;
+import fi.otavanopisto.pyramus.util.DateUtils;
 
 @ApplicationScoped
 public class ObjectFactory {
@@ -411,8 +412,8 @@ public class ObjectFactory {
           @Override
           public Object map(CourseAssessmentRequest entity) {
             OffsetDateTime created = toOffsetDateTime(entity.getCreated());
-            fi.otavanopisto.pyramus.rest.model.CourseAssessmentRequest assessmentRequest = new fi.otavanopisto.pyramus.rest.model.CourseAssessmentRequest(entity.getId(), entity.getCourseStudent().getId(), created, entity.getRequestText(), entity.getArchived(), entity.getHandled());
-            
+            OffsetDateTime deadline = entity.getDeadline() != null ? toOffsetDateTime(entity.getDeadline()) : null;
+            fi.otavanopisto.pyramus.rest.model.CourseAssessmentRequest assessmentRequest = new fi.otavanopisto.pyramus.rest.model.CourseAssessmentRequest(entity.getId(), entity.getCourseStudent().getId(), created, deadline, entity.getRequestText(), entity.getArchived(), entity.getHandled());
             return assessmentRequest;
           }
         },
@@ -781,7 +782,7 @@ public class ObjectFactory {
           @Override
           public Object map(StudentGroupUser entity) {
             Long staffMemberId = entity.getStaffMember() != null ? entity.getStaffMember().getId() : null;
-            return new fi.otavanopisto.pyramus.rest.model.StudentGroupUser(entity.getId(), staffMemberId, entity.isGroupAdvisor(), entity.isStudyAdvisor(), entity.getMessageRecipient());
+            return new fi.otavanopisto.pyramus.rest.model.StudentGroupUser(entity.getId(), staffMemberId, entity.isGroupAdvisor(), entity.isStudyAdvisor(), entity.isSpecialEducationTeacher(), entity.getMessageRecipient());
           }
         },
         
@@ -949,7 +950,8 @@ public class ObjectFactory {
                 defaultAddress,
                 studyStartDate,
                 studyTimeEnd,
-                studyEndDate
+                studyEndDate,
+                entity.getExpiryDate()
             );
           }
         },
@@ -981,10 +983,11 @@ public class ObjectFactory {
           String additionalContactInfo = entity.getContactInfo() != null ? entity.getContactInfo().getAdditionalInfo() : null;
           Long personId = entity.getPerson() != null ? entity.getPerson().getId() : null;
           Long organizationId = entity.getOrganization() != null ? entity.getOrganization().getId() : null;
+          boolean specialEducationTeacher = "1".equals(entity.getProperties().get(StaffMemberProperties.SPEC_ED_TEACHER.getKey()));
           
           return new fi.otavanopisto.pyramus.rest.model.StaffMember(entity.getId(), personId, organizationId, additionalContactInfo, 
               entity.getFirstName(), entity.getLastName(), entity.getTitle(), userRoles, tags, variables,
-              entity.getStudyProgrammes().stream().map(StudyProgramme::getId).collect(Collectors.toSet()));
+              entity.getStudyProgrammes().stream().map(StudyProgramme::getId).collect(Collectors.toSet()), specialEducationTeacher);
         }
       },
       

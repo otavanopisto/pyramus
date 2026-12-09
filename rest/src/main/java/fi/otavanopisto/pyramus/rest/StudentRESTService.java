@@ -106,6 +106,7 @@ import fi.otavanopisto.pyramus.framework.UserUtils;
 import fi.otavanopisto.pyramus.persistence.search.SearchResult;
 import fi.otavanopisto.pyramus.reports.FTLReportsController;
 import fi.otavanopisto.pyramus.reports.FTLReportsController.ReportFormat;
+import fi.otavanopisto.pyramus.reports.ReportLanguage;
 import fi.otavanopisto.pyramus.rest.annotation.AuthScope;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit.Handling;
@@ -1215,7 +1216,8 @@ public class StudentRESTService extends AbstractRESTService {
     boolean groupAdvisor = false;
     boolean studyAdvisor = false;
     boolean messageRecipient = false;
-    StudentGroupUser studentGroupUser = studentGroupController.createStudentGroupStaffMember(studentGroup, staffMember, groupAdvisor, studyAdvisor, messageRecipient, sessionController.getUser());
+    boolean specialEducationTeacher = false;
+    StudentGroupUser studentGroupUser = studentGroupController.createStudentGroupStaffMember(studentGroup, staffMember, groupAdvisor, studyAdvisor, specialEducationTeacher, messageRecipient, sessionController.getUser());
 
     return Response.ok(objectFactory.createModel(studentGroupUser)).build();
   }
@@ -2943,9 +2945,17 @@ public class StudentRESTService extends AbstractRESTService {
       return Response.status(Status.FORBIDDEN).build();
     }
     
+    Date deadline = courseAssessmentRequest.getDeadline();
+    
+    // If we reach this point in the checks, I think it is sufficient to verify that the deadline is being updated by a staff member
+    if (sessionController.getUser() instanceof StaffMember) {
+      deadline = entity.getDeadline() != null ? Date.from(entity.getDeadline().toInstant()) : null;
+    }
+    
     CourseAssessmentRequest updatedCourseAssessmentRequest = assessmentController.updateCourseAssessmentRequest(
       courseAssessmentRequest,
       Date.from(entity.getCreated().toInstant()),
+      deadline,
       entity.getRequestText(),
       entity.getArchived(),
       entity.getHandled());
@@ -3017,7 +3027,7 @@ public class StudentRESTService extends AbstractRESTService {
       return Response.status(studentStatus).build();
     }
     
-    if (!restSecurity.hasPermission(new String[] { StudentGroupPermissions.LIST_STUDENTS_GUIDANCECOUNSELORS, StudentPermissions.STUDENT_OWNER, UserPermissions.STUDENT_PARENT }, student, Style.OR)) {
+    if (!restSecurity.hasPermission(new String[] { StudentGroupPermissions.LIST_STUDENTS_GUIDANCECOUNSELORS, StudentPermissions.STUDENT_OWNER_ALLOW_EXPIRED, UserPermissions.STUDENT_PARENT }, student, Style.OR)) {
       return Response.status(Status.FORBIDDEN).build();
     }
 
@@ -3863,21 +3873,7 @@ public class StudentRESTService extends AbstractRESTService {
     
     List<StudentParentRelation> result = new ArrayList<>(studentParentChilds.size());
     for (StudentParentChild studentParentChild : studentParentChilds) {
-      StudentParent studentParent = studentParentChild.getStudentParent();
-      boolean activeParent = studentParent.isActiveParentOf(student);
-      String email = studentParent.getPrimaryEmail() != null ? studentParent.getPrimaryEmail().getAddress() : null;
-      OffsetDateTime continuedViewPermissionModified = studentParentChild.getContinuedViewPermissionModified() != null 
-          ? PyramusRestUtils.toOffsetDateTime(studentParentChild.getContinuedViewPermissionModified()) : null;
-      
-      result.add(new StudentParentRelation(
-        studentParentChild.getId(),
-        studentParent.getFirstName(),
-        studentParent.getLastName(),
-        email,
-        activeParent,
-        studentParentChild.isContinuedViewPermission(),
-        continuedViewPermissionModified
-      ));
+      result.add(studentParentRelationRestModel(studentParentChild));
     }
     
     return Response.ok().entity(result).build();
@@ -3908,23 +3904,7 @@ public class StudentRESTService extends AbstractRESTService {
     StudentParentChild studentParentChild = studentParentController.findStudentParentChildById(studentParentChildId);
     if (studentParentChild != null && studentParentChild.getStudent().getId().equals(student.getId())) {
       studentParentChild = studentParentController.updateContinuedViewPermission(studentParentChild, continuedViewPermission);
-      
-      StudentParent studentParent = studentParentChild.getStudentParent();
-      boolean activeParent = studentParent.isActiveParentOf(student);
-      String email = studentParent.getPrimaryEmail() != null ? studentParent.getPrimaryEmail().getAddress() : null;
-      OffsetDateTime continuedViewPermissionModified = studentParentChild.getContinuedViewPermissionModified() != null 
-          ? PyramusRestUtils.toOffsetDateTime(studentParentChild.getContinuedViewPermissionModified()) : null;
-      
-      StudentParentRelation studentParentRelation = new StudentParentRelation(
-        studentParentChild.getId(),
-        studentParent.getFirstName(),
-        studentParent.getLastName(),
-        email,
-        activeParent,
-        studentParentChild.isContinuedViewPermission(),
-        continuedViewPermissionModified
-      );
-      return Response.ok().entity(studentParentRelation).build();
+      return Response.ok().entity(studentParentRelationRestModel(studentParentChild)).build();
     }
     else {
       return Response.status(Status.NOT_FOUND).build();
@@ -3934,8 +3914,9 @@ public class StudentRESTService extends AbstractRESTService {
   @Path("/students/{STUDENTID:[0-9]*}/reports/{REPORTID:[0-9]*}")
   @GET
   @RESTPermit (handling = Handling.INLINE)
-  public Response findPaattotodistus(@PathParam("STUDENTID") Long studentId, @PathParam("REPORTID") Long reportId,
-      @QueryParam("format") @DefaultValue("html") String formatArg) {
+  public Response getFTLReport(@PathParam("STUDENTID") Long studentId, @PathParam("REPORTID") Long reportId,
+      @QueryParam("format") @DefaultValue("html") String formatArg,
+      @QueryParam("lang") @DefaultValue("fi") ReportLanguage lang) {
     
     // TODO correct?
     if (!sessionController.getUser().hasAnyRole(Role.ADMINISTRATOR, Role.MANAGER, Role.STUDY_PROGRAMME_LEADER)) {
@@ -3956,8 +3937,12 @@ public class StudentRESTService extends AbstractRESTService {
       return Response.status(Status.BAD_REQUEST).build();
     }
     
+    if (lang == null || !report.hasLanguage(lang)) {
+      return Response.status(Status.BAD_REQUEST).entity("Invalid language code").build();
+    }
+    
     try {
-      return Response.ok(certificateReportsController.renderFTLStudentReport(report, student, format)).type(format.getContentType()).build();
+      return Response.ok(certificateReportsController.renderFTLStudentReport(report, student, format, lang)).type(format.getContentType()).build();
     } catch (Exception e) {
       // TODO Auto-generated catch block
       e.printStackTrace();
@@ -3966,4 +3951,24 @@ public class StudentRESTService extends AbstractRESTService {
     }
   }
   
+  private StudentParentRelation studentParentRelationRestModel(StudentParentChild studentParentChild) {
+    StudentParent studentParent = studentParentChild.getStudentParent();
+    boolean activeParent = studentParent.isActiveParentOf(studentParentChild.getStudent());
+    String email = studentParent.getPrimaryEmail() != null ? studentParent.getPrimaryEmail().getAddress() : null;
+    OffsetDateTime continuedViewPermissionModified = studentParentChild.getContinuedViewPermissionModified() != null 
+        ? PyramusRestUtils.toOffsetDateTime(studentParentChild.getContinuedViewPermissionModified()) : null;
+    
+    return new StudentParentRelation(
+      studentParentChild.getId(),
+      studentParent.getId(),
+      studentParent.getFirstName(),
+      studentParent.getLastName(),
+      email,
+      activeParent,
+      studentParentChild.isContinuedViewPermission(),
+      continuedViewPermissionModified,
+      studentParentChild.getExpiryDate()
+    );
+  }
+
 }
