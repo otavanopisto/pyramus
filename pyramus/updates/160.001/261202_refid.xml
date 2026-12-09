@@ -7,11 +7,15 @@
   <sql>
     update Person
     set refId = lower(concat(
-      hex(random_bytes(6)),
-      '4', substr(hex(random_bytes(2)), 2, 3),
-      hex(floor(ascii(random_bytes(1)) / 64) + 8), substr(hex(random_bytes(2)), 2, 3),
-      hex(random_bytes(6))
-    )) 
+      lpad(hex(floor(rand() * 65536)), 4, '0'),
+      lpad(hex(floor(rand() * 65536)), 4, '0'),
+      lpad(hex(floor(rand() * 65536)), 4, '0'),
+      '4', lpad(hex(floor(rand() * 4096)), 3, '0'),
+      hex(floor(rand() * 4) + 8), lpad(hex(floor(rand() * 4096)), 3, '0'),
+      lpad(hex(floor(rand() * 65536)), 4, '0'),
+      lpad(hex(floor(rand() * 65536)), 4, '0'),
+      lpad(hex(floor(rand() * 65536)), 4, '0')
+    ))
     where refId is null;
   </sql>
   <sql>
@@ -27,10 +31,14 @@
   <sql>
     update User
     set refId = lower(concat(
-      hex(random_bytes(6)),
-      '4', substr(hex(random_bytes(2)), 2, 3),
-      hex(floor(ascii(random_bytes(1)) / 64) + 8), substr(hex(random_bytes(2)), 2, 3),
-      hex(random_bytes(6))
+      lpad(hex(floor(rand() * 65536)), 4, '0'),
+      lpad(hex(floor(rand() * 65536)), 4, '0'),
+      lpad(hex(floor(rand() * 65536)), 4, '0'),
+      '4', lpad(hex(floor(rand() * 4096)), 3, '0'),
+      hex(floor(rand() * 4) + 8), lpad(hex(floor(rand() * 4096)), 3, '0'),
+      lpad(hex(floor(rand() * 65536)), 4, '0'),
+      lpad(hex(floor(rand() * 65536)), 4, '0'),
+      lpad(hex(floor(rand() * 65536)), 4, '0')
     ))
     where refId is null;
   </sql>
