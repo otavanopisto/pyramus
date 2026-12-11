@@ -235,6 +235,16 @@ public class ViewApplicationViewController extends PyramusViewController {
         if (StringUtils.isNotBlank(getFormValue(formData, "field-underage-grounds"))) { 
           fields.put("Hakemusperusteet", getFormValue(formData, "field-underage-grounds")); 
         }
+        
+        // Huoltaja 1
+        
+        String firstName = getFormValue(formData, "field-underage-first-name");
+        String lastName = getFormValue(formData, "field-underage-last-name");
+        String streetAddress = getFormValue(formData, "field-underage-street-address");
+        String zipCode = getFormValue(formData, "field-underage-zip-code");
+        String city = getFormValue(formData, "field-underage-city");
+        String country = getFormValue(formData, "field-underage-country");
+        String phone = getFormValue(formData, "field-underage-phone");
         String guardianMail = getFormValue(formData, "field-underage-email");
         if (!StringUtils.isBlank(guardianMail) && mailVerificationEnabled) {
           ApplicationEmailVerification verification = verificationDAO.findByApplicationAndEmail(application, guardianMail);
@@ -243,16 +253,26 @@ public class ViewApplicationViewController extends PyramusViewController {
           }
         }
         fields.put("Huoltajan yhteystiedot", String.format("%s %s\n%s\n%s %s\n%s\n%s\n%s",
-          getFormValue(formData, "field-underage-first-name"),
-          getFormValue(formData, "field-underage-last-name"),
-          getFormValue(formData, "field-underage-street-address"),
-          getFormValue(formData, "field-underage-zip-code"),
-          getFormValue(formData, "field-underage-city"),
-          getFormValue(formData, "field-underage-country"),
-          "Puh: " + getFormValue(formData, "field-underage-phone"),
-          "Sähköposti: " + guardianMail));
-        if (StringUtils.isNotBlank(getFormValue(formData, "field-underage-first-name-2"))) {
-          guardianMail = getFormValue(formData, "field-underage-email-2");
+            firstName,
+            lastName,
+            streetAddress,
+            zipCode,
+            city,
+            country,
+            StringUtils.isBlank(phone) ? "" : "Puh: " + phone,
+            StringUtils.isBlank(guardianMail) ? "" : "Sähköposti: " + guardianMail));
+
+        // Huoltaja 2
+        
+        firstName = getFormValue(formData, "field-underage-first-name-2");
+        lastName = getFormValue(formData, "field-underage-last-name-2");
+        streetAddress = getFormValue(formData, "field-underage-street-address-2");
+        zipCode = getFormValue(formData, "field-underage-zip-code-2");
+        city = getFormValue(formData, "field-underage-city-2");
+        country = getFormValue(formData, "field-underage-country-2");
+        phone = getFormValue(formData, "field-underage-phone-2");
+        guardianMail = getFormValue(formData, "field-underage-email-2");
+        if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city, phone, guardianMail)) {
           if (!StringUtils.isBlank(guardianMail) && mailVerificationEnabled) {
             ApplicationEmailVerification verification = verificationDAO.findByApplicationAndEmail(application, guardianMail);
             if (verification != null && !verification.isVerified()) {
@@ -260,17 +280,27 @@ public class ViewApplicationViewController extends PyramusViewController {
             }
           }
           fields.put("Huoltajan yhteystiedot 2", String.format("%s %s\n%s\n%s %s\n%s\n%s\n%s",
-              getFormValue(formData, "field-underage-first-name-2"),
-              getFormValue(formData, "field-underage-last-name-2"),
-              getFormValue(formData, "field-underage-street-address-2"),
-              getFormValue(formData, "field-underage-zip-code-2"),
-              getFormValue(formData, "field-underage-city-2"),
-              getFormValue(formData, "field-underage-country-2"),
-              "Puh: " + getFormValue(formData, "field-underage-phone-2"),
-              "Sähköposti: " + guardianMail));
+              firstName,
+              lastName,
+              streetAddress,
+              zipCode,
+              city,
+              country,
+              StringUtils.isBlank(phone) ? "" : "Puh: " + phone,
+              StringUtils.isBlank(guardianMail) ? "" : "Sähköposti: " + guardianMail));
         }
-        if (StringUtils.isNotBlank(getFormValue(formData, "field-underage-first-name-3"))) {
-          guardianMail = getFormValue(formData, "field-underage-email-3");
+
+        // Huoltaja 3
+        
+        firstName = getFormValue(formData, "field-underage-first-name-3");
+        lastName = getFormValue(formData, "field-underage-last-name-3");
+        streetAddress = getFormValue(formData, "field-underage-street-address-3");
+        zipCode = getFormValue(formData, "field-underage-zip-code-3");
+        city = getFormValue(formData, "field-underage-city-3");
+        country = getFormValue(formData, "field-underage-country-3");
+        phone = getFormValue(formData, "field-underage-phone-3");
+        guardianMail = getFormValue(formData, "field-underage-email-3");
+        if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city, phone, guardianMail)) {
           if (!StringUtils.isBlank(guardianMail) && mailVerificationEnabled) {
             ApplicationEmailVerification verification = verificationDAO.findByApplicationAndEmail(application, guardianMail);
             if (verification != null && !verification.isVerified()) {
@@ -278,14 +308,14 @@ public class ViewApplicationViewController extends PyramusViewController {
             }
           }
           fields.put("Huoltajan yhteystiedot 3", String.format("%s %s\n%s\n%s %s\n%s\n%s\n%s",
-              getFormValue(formData, "field-underage-first-name-3"),
-              getFormValue(formData, "field-underage-last-name-3"),
-              getFormValue(formData, "field-underage-street-address-3"),
-              getFormValue(formData, "field-underage-zip-code-3"),
-              getFormValue(formData, "field-underage-city-3"),
-              getFormValue(formData, "field-underage-country-3"),
-              "Puh: " + getFormValue(formData, "field-underage-phone-3"),
-              "Sähköposti: " + guardianMail));
+              firstName,
+              lastName,
+              streetAddress,
+              zipCode,
+              city,
+              country,
+              StringUtils.isBlank(phone) ? "" : "Puh: " + phone,
+              StringUtils.isBlank(guardianMail) ? "" : "Sähköposti: " + guardianMail));
         }
       }
       
