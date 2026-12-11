@@ -26,6 +26,7 @@ body {
 
 /* HEADER */
 .application-header {
+	align-items: center;
   background-color: #0080bb;
   display: flex;
   flex-basis: auto;
@@ -44,14 +45,27 @@ body {
 }
 
 .application-header__logo {
+	align-items: center;
   background-image: url("/gfx/gui/otavia-logo-white.png");
   background-position: center left;
   background-repeat: no-repeat;
   background-size: contain;
+  display: flex;
+  justify-content: flex-end;
   height: 30px;
   margin: 10px 0;
 }
 
+.application-header__logo .application-header__locale-link-container {
+	color: #fff;
+}
+
+.application-header__locale-link {
+	color: #fff;
+	font-weight: bold;
+	padding: 5px;
+	text-decoration: none;
+}
 /* SELECTION LAYOUT */
 .application-selection {
   align-content: flex-start;
@@ -293,6 +307,41 @@ body {
   max-width: 100%;
   padding: 15px;
   position: relative;
+}
+
+.application-content__credentials-phase-wrapper {
+	display: flex;
+	flex-flow: column nowrap;
+	gap: 2rem;
+}
+
+.application-content__credentials-description {
+  display: flex;
+  flex-flow: column nowrap;
+  gap: 0.5rem;
+}
+
+.application-content__credentials-container {
+	background: #dcf4f86b;
+	border-radius: 5px;
+  display: flex;
+  flex-flow: column nowrap;
+  gap: 0.5rem;
+  padding: 15px;
+}
+
+.application-content__credentials-container-row {
+	
+}
+
+.application-content__button-link {
+	background: #0080bb;
+	border-radius: 5px;
+	color: #fff;
+	display: inline-flex;
+	line-height: 1;
+	padding: 10px 15px;
+	text-decoration: none;
 }
 
 .application-content--credentials {

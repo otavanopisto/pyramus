@@ -56,10 +56,6 @@ public class EditStudentParentInvitationJSONRequestController extends JSONReques
       }
     }
 
-    if (student.getPerson().getBirthday() == null || !student.getPerson().isUnderAge()) {
-      throw new SmvcRuntimeException(StatusCode.UNDEFINED, "Student is not underage.");
-    }
-    
     String firstName = StringUtils.trim(requestContext.getString("firstName"));
     String lastName = StringUtils.trim(requestContext.getString("lastName"));
     String email = StringUtils.trim(requestContext.getString("email"));

@@ -94,7 +94,7 @@ public class RegisterStudentParentJSONRequestController extends JSONRequestContr
           // Require email to be unique
           
           if (!UserUtils.isAllowedUniqueEmail(studentParentInvitation.getEmail())) {
-            throw new StudentParentRegistrationException(Messages.getInstance().getText(requestContext.getRequest().getLocale(), "generic.errors.emailInUse"));
+            throw new StudentParentRegistrationException(Messages.getInstance().getText(requestContext.getRequest().getLocale(), "studentparents.parentRegistration.emailInUseError"));
           }
   
           if (!internalAuthenticationProvider.isAvailableUsername(username)) {
