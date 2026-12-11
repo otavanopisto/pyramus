@@ -1288,43 +1288,91 @@ public class ApplicationUtils {
 
       // Attach address
       
-      if (!StringUtils.isBlank(getFormValue(formData, "field-underage-first-name"))) {
+      String firstName = getFormValue(formData, "field-underage-first-name");
+      String lastName = getFormValue(formData, "field-underage-last-name");
+      String streetAddress = getFormValue(formData, "field-underage-street-address");
+      String zipCode = getFormValue(formData, "field-underage-zip-code");
+      String city = getFormValue(formData, "field-underage-city");
+      String country = getFormValue(formData, "field-underage-country");
+      StringBuffer fullName = new StringBuffer();
+      if (!StringUtils.isBlank(firstName)) {
+        fullName.append(firstName);
+      }
+      if (!StringUtils.isBlank(lastName)) {
+        if (fullName.length() > 0) {
+          fullName.append(" ");
+        }
+        fullName.append(lastName);
+      }
+      if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city, country)) {
         if (underageContactInfo1 == null) {
           underageContactInfo1 = additionalContactInfoDAO.create(contactType);
         }
         addressDAO.create(
             underageContactInfo1,
-            String.format("%s %s", getFormValue(formData, "field-underage-first-name"), getFormValue(formData, "field-underage-last-name")),
-            getFormValue(formData, "field-underage-street-address"),
-            getFormValue(formData, "field-underage-zip-code"),
-            getFormValue(formData, "field-underage-city"),
-            getFormValue(formData, "field-underage-country"),
+            fullName.toString(),
+            streetAddress,
+            zipCode,
+            city,
+            country,
             Boolean.TRUE);
       }
-      if (!StringUtils.isBlank(getFormValue(formData, "field-underage-first-name-2"))) {
+      firstName = getFormValue(formData, "field-underage-first-name-2");
+      lastName = getFormValue(formData, "field-underage-last-name-2");
+      streetAddress = getFormValue(formData, "field-underage-street-address-2");
+      zipCode = getFormValue(formData, "field-underage-zip-code-2");
+      city = getFormValue(formData, "field-underage-city-2");
+      country = getFormValue(formData, "field-underage-country-2");
+      fullName = new StringBuffer();
+      if (!StringUtils.isBlank(firstName)) {
+        fullName.append(firstName);
+      }
+      if (!StringUtils.isBlank(lastName)) {
+        if (fullName.length() > 0) {
+          fullName.append(" ");
+        }
+        fullName.append(lastName);
+      }
+      if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city, country)) {
         if (underageContactInfo2 == null) {
           underageContactInfo2 = additionalContactInfoDAO.create(contactType);
         }
         addressDAO.create(
             underageContactInfo2,
-            String.format("%s %s", getFormValue(formData, "field-underage-first-name-2"), getFormValue(formData, "field-underage-last-name-2")),
-            getFormValue(formData, "field-underage-street-address-2"),
-            getFormValue(formData, "field-underage-zip-code-2"),
-            getFormValue(formData, "field-underage-city-2"),
-            getFormValue(formData, "field-underage-country-2"),
+            fullName.toString(),
+            streetAddress,
+            zipCode,
+            city,
+            country,
             Boolean.TRUE);
       }
-      if (!StringUtils.isBlank(getFormValue(formData, "field-underage-first-name-3"))) {
+      firstName = getFormValue(formData, "field-underage-first-name-3");
+      lastName = getFormValue(formData, "field-underage-last-name-3");
+      streetAddress = getFormValue(formData, "field-underage-street-address-3");
+      zipCode = getFormValue(formData, "field-underage-zip-code-3");
+      city = getFormValue(formData, "field-underage-city-3");
+      country = getFormValue(formData, "field-underage-country-3");
+      fullName = new StringBuffer();
+      if (!StringUtils.isBlank(firstName)) {
+        fullName.append(firstName);
+      }
+      if (!StringUtils.isBlank(lastName)) {
+        if (fullName.length() > 0) {
+          fullName.append(" ");
+        }
+        fullName.append(lastName);
+      }
+      if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city, country)) {
         if (underageContactInfo3 == null) {
           underageContactInfo3 = additionalContactInfoDAO.create(contactType);
         }
         addressDAO.create(
             underageContactInfo3,
-            String.format("%s %s", getFormValue(formData, "field-underage-first-name-3"), getFormValue(formData, "field-underage-last-name-3")),
-            getFormValue(formData, "field-underage-street-address-3"),
-            getFormValue(formData, "field-underage-zip-code-3"),
-            getFormValue(formData, "field-underage-city-3"),
-            getFormValue(formData, "field-underage-country-3"),
+            fullName.toString(),
+            streetAddress,
+            zipCode,
+            city,
+            country,
             Boolean.TRUE);
       }
 
@@ -1374,8 +1422,8 @@ public class ApplicationUtils {
         // Guardian #1
         email = getFormValue(formData, "field-underage-email");
         if (StringUtils.isNotBlank(email)) {
-          String firstName = getFormValue(formData, "field-underage-first-name");
-          String lastName = getFormValue(formData, "field-underage-last-name");
+          firstName = getFormValue(formData, "field-underage-first-name");
+          lastName = getFormValue(formData, "field-underage-last-name");
           
           if (StringUtils.isNotBlank(firstName) && StringUtils.isNotBlank(lastName)) {
             String hash = UUID.randomUUID().toString();
@@ -1386,8 +1434,8 @@ public class ApplicationUtils {
         // Guardian #2
         email = getFormValue(formData, "field-underage-email-2");
         if (StringUtils.isNotBlank(email)) {
-          String firstName = getFormValue(formData, "field-underage-first-name-2");
-          String lastName = getFormValue(formData, "field-underage-last-name-2");
+          firstName = getFormValue(formData, "field-underage-first-name-2");
+          lastName = getFormValue(formData, "field-underage-last-name-2");
           
           if (StringUtils.isNotBlank(firstName) && StringUtils.isNotBlank(lastName)) {
             String hash = UUID.randomUUID().toString();
@@ -1398,8 +1446,8 @@ public class ApplicationUtils {
         // Guardian #3
         email = getFormValue(formData, "field-underage-email-3");
         if (StringUtils.isNotBlank(email)) {
-          String firstName = getFormValue(formData, "field-underage-first-name-3");
-          String lastName = getFormValue(formData, "field-underage-last-name-3");
+          firstName = getFormValue(formData, "field-underage-first-name-3");
+          lastName = getFormValue(formData, "field-underage-last-name-3");
           
           if (StringUtils.isNotBlank(firstName) && StringUtils.isNotBlank(lastName)) {
             String hash = UUID.randomUUID().toString();
