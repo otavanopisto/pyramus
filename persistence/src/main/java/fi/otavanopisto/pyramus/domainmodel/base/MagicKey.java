@@ -1,5 +1,7 @@
 package fi.otavanopisto.pyramus.domainmodel.base;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
 
 import javax.persistence.Column;
@@ -12,12 +14,24 @@ import javax.persistence.Id;
 import javax.persistence.TableGenerator;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
+import javax.persistence.Transient;
 import javax.persistence.Version;
 import javax.validation.constraints.NotEmpty;
 
 @Entity
 public class MagicKey {
 
+  public static final Duration LIFETIME = Duration.ofMinutes(15);
+  
+  @Transient
+  public boolean isValid() {
+    if (this.created == null) {
+      return false;
+    }
+    
+    return this.created.toInstant().isAfter(Instant.now().minus(LIFETIME));
+  }
+  
   public Long getId() {
     return id;
   }

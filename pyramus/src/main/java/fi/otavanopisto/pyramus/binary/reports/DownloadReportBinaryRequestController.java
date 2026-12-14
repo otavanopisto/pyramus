@@ -54,14 +54,7 @@ public class DownloadReportBinaryRequestController extends BinaryRequestControll
     String formatParameter = binaryRequestContext.getString("format");
     ReportOutputFormat outputFormat = Enum.valueOf(ReportOutputFormat.class, formatParameter);
     
-    StringBuilder magicKeyBuilder = new StringBuilder()
-      .append(Long.toHexString(reportId))
-      .append('-')
-      .append(Long.toHexString(System.currentTimeMillis()))
-      .append('-')
-      .append(Long.toHexString(Thread.currentThread().getId()));
-  
-    MagicKey magicKey = magicKeyDAO.create(magicKeyBuilder.toString(), MagicKeyScope.REQUEST); 
+    MagicKey magicKey = magicKeyDAO.create(MagicKeyScope.REQUEST); 
     Report report = reportDAO.findById(reportId);
     
     String reportName = report.getName().toLowerCase().replaceAll("[^a-z0-9\\.]", "_");

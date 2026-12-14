@@ -40,14 +40,7 @@ public class ViewReportParametersViewController extends PyramusViewController im
     Long reportId = pageRequestContext.getLong("reportId");
     Report report = reportDAO.findById(reportId);
     
-    StringBuilder magicKeyBuilder = new StringBuilder()
-      .append(Long.toHexString(reportId))
-      .append('-')
-      .append(Long.toHexString(System.currentTimeMillis()))
-      .append('-')
-      .append(Long.toHexString(Thread.currentThread().getId()));
-    
-    MagicKey magicKey = magicKeyDAO.create(magicKeyBuilder.toString(), MagicKeyScope.REQUEST); 
+    MagicKey magicKey = magicKeyDAO.create(MagicKeyScope.REQUEST); 
     
     String localeAdd = "";
     Locale locale = pageRequestContext.getRequest().getLocale();
