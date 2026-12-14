@@ -1304,7 +1304,7 @@ public class ApplicationUtils {
         }
         fullName.append(lastName);
       }
-      if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city, country)) {
+      if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city)) {
         if (underageContactInfo1 == null) {
           underageContactInfo1 = additionalContactInfoDAO.create(contactType);
         }
@@ -1333,7 +1333,7 @@ public class ApplicationUtils {
         }
         fullName.append(lastName);
       }
-      if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city, country)) {
+      if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city)) {
         if (underageContactInfo2 == null) {
           underageContactInfo2 = additionalContactInfoDAO.create(contactType);
         }
@@ -1362,7 +1362,7 @@ public class ApplicationUtils {
         }
         fullName.append(lastName);
       }
-      if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city, country)) {
+      if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city)) {
         if (underageContactInfo3 == null) {
           underageContactInfo3 = additionalContactInfoDAO.create(contactType);
         }
