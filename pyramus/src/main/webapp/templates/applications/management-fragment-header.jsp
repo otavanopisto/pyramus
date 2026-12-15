@@ -5,20 +5,20 @@
 
 <nav class="application-actions-header">
   <div class="application-actions-container">
-     <div class="application-action icon-back" id="action-application-back-pyramus">
+     <a href="${pageContext.request.contextPath}/applications/browse.page" class="application-action icon-back">
        <span class="application-action__label">Takaisin Pyramukseen</span>
-     </div>
+     </a>
     <c:if test="${infoStudentUrl eq null}">
       <c:choose>
         <c:when test="${mode eq 'view'}">
-          <div class="application-action application-action--edit icon-edit" id="action-application-edit">
+          <a href="${pageContext.request.contextPath}/applications/manage.page?application=${applicationEntityId}" class="application-action application-action--edit icon-edit">
             <span class="application-action__label">Muokkaa hakemusta</span>
-          </div>
+          </a>
         </c:when>
         <c:otherwise>
-          <div class="application-action application-action--view icon-view" id="action-application-view">
+          <a href="${pageContext.request.contextPath}/applications/view.page?application=${applicationEntityId}" class="application-action application-action--view icon-view">
             <span class="application-action__label">Näytä hakemus</span>
-          </div>
+          </a>
         </c:otherwise>
       </c:choose>
       <c:choose>

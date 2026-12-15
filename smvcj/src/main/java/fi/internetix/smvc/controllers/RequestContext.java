@@ -15,6 +15,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import javax.servlet.http.Part;
+import javax.transaction.UserTransaction;
 
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.math.NumberUtils;
@@ -39,11 +40,12 @@ public abstract class RequestContext {
    * @param servletResponse The HTTP servlet response
    * @throws FileUploadException 
    */
-  protected RequestContext(RequestDispatchContext requestDispatchContext, HttpServletRequest servletRequest, HttpServletResponse servletResponse, ServletContext servletContext) {
+  protected RequestContext(RequestDispatchContext requestDispatchContext, HttpServletRequest servletRequest, HttpServletResponse servletResponse, ServletContext servletContext, UserTransaction transaction) {
     this.servletRequest = servletRequest;
     this.servletResponse = servletResponse;
     this.requestDispatchContext = requestDispatchContext;
     this.servletContext = servletContext;
+    this.transaction = transaction;
   }
 
   /**
@@ -296,6 +298,10 @@ public abstract class RequestContext {
    */
   public abstract void writePostCommitResponse(int statusCode) throws Exception;
 
+  public UserTransaction getTransaction() {
+    return transaction;
+  }
+
   private RequestDispatchContext requestDispatchContext;
   
   /**
@@ -320,4 +326,6 @@ public abstract class RequestContext {
    */
   private List<SmvcMessage> messages = new ArrayList<>();
 
+  private UserTransaction transaction;
+  
 }

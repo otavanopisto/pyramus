@@ -19,6 +19,7 @@
     
     api.log('Importing students...');
     
+    var secureRandom = new java.security.SecureRandom();
     var studyProgrammes = api.studyProgrammes.listIds();
     var studentGroups = [];
     var courses = api.courses.listIds();
@@ -43,17 +44,17 @@
       var day = birthday.getDate();
       var centuryIndicator = year < 1900 ? '+' : year < 2000 ? '-' : 'A';
       var twoDigitYear = year < 1900 ? year - 1800 : year < 2000 ? year - 1900 : year - 2000;
-      var id = Math.round(Math.random() * 898) + 1;
-      var checksumMod = (id % 31);
+      var dailyCounterNumber = 2 + secureRandom.nextInt(898);
+      var checksumMod = (dailyCounterNumber % 31);
       var checksum = checksumMod < 10 ? new String(checksumMod) : String.fromCharCode(checksumMod + 55);
-      var sex = (id % 2 === 0) ? 'f' : 'm';
+      var sex = (dailyCounterNumber % 2 === 0) ? 'f' : 'm';
         
       var ssn = 
         zeroPad(day, 2) + 
         zeroPad(month, 2) + 
         zeroPad(twoDigitYear, 2) +
         centuryIndicator + 
-        zeroPad(id, 3) +
+        zeroPad(dailyCounterNumber, 3) +
         checksum;
       
       var personId = api.persons.create(birthday, ssn, sex, 'Generated test student', false);

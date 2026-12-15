@@ -472,6 +472,10 @@ public class ApplicationRESTService extends AbstractRESTService {
         logger.log(Level.WARNING, "Refusing application due to missing line");
         return Response.status(Status.BAD_REQUEST).build();
       }
+      if (!ApplicationUtils.isValidLine(line)) {
+        logger.log(Level.WARNING, "Refusing application due to invalid line");
+        return Response.status(Status.BAD_REQUEST).build();
+      }
       String firstName = ApplicationUtils.getFormValue(formData, "field-first-names");
       if (firstName == null) {
         logger.log(Level.WARNING, "Refusing application due to missing first name");

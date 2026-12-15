@@ -9,6 +9,7 @@ import java.net.URL;
 import javax.servlet.ServletContext;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.transaction.UserTransaction;
 
 import org.apache.commons.lang.StringUtils;
 
@@ -27,8 +28,8 @@ public class BinaryRequestContext extends RequestContext {
    * @param servletResponse The servlet response, passed to RequestContext constructor
    * @param servletContext The servlet context, passed to RequestContext constructor
    */
-  public BinaryRequestContext(RequestDispatchContext dispatchContext, HttpServletRequest servletRequest, HttpServletResponse servletResponse, ServletContext servletContext) {
-    super(dispatchContext, servletRequest, servletResponse, servletContext);
+  public BinaryRequestContext(RequestDispatchContext dispatchContext, HttpServletRequest servletRequest, HttpServletResponse servletResponse, ServletContext servletContext, UserTransaction transaction) {
+    super(dispatchContext, servletRequest, servletResponse, servletContext, transaction);
   }
 
   /** Sets the content of the binary response, with the given MIME content type.
