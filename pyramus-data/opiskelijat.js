@@ -43,7 +43,7 @@
       var day = birthday.getDate();
       var centuryIndicator = year < 1900 ? '+' : year < 2000 ? '-' : 'A';
       var twoDigitYear = year < 1900 ? year - 1800 : year < 2000 ? year - 1900 : year - 2000;
-      var dailyCounterNumber = Math.round(Math.random() * 898) + 1;
+      var dailyCounterNumber = 2 + (crypto.getRandomValues(new Uint32Array(1))[0] % 898);
       var checksumMod = (dailyCounterNumber % 31);
       var checksum = checksumMod < 10 ? new String(checksumMod) : String.fromCharCode(checksumMod + 55);
       var sex = (dailyCounterNumber % 2 === 0) ? 'f' : 'm';
