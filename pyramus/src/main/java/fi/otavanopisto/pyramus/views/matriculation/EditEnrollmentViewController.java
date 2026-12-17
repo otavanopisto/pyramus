@@ -35,6 +35,7 @@ import fi.otavanopisto.pyramus.domainmodel.students.StudentGroup;
 import fi.otavanopisto.pyramus.domainmodel.students.StudentGroupUser;
 import fi.otavanopisto.pyramus.domainmodel.users.Role;
 import fi.otavanopisto.pyramus.domainmodel.users.StaffMember;
+import fi.otavanopisto.pyramus.framework.MatriculationUtils;
 import fi.otavanopisto.pyramus.framework.PyramusViewController;
 import fi.otavanopisto.pyramus.framework.UserRole;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamEnrollmentFlag;
@@ -117,7 +118,7 @@ public class EditEnrollmentViewController extends PyramusViewController {
     }
     enrollmentHandlers.sort(Comparator.comparing(StaffMember::getLastName).thenComparing(StaffMember::getFirstName));
 
-    EnumSet<MatriculationExamEnrollmentState> allowedStates = getAllowedStates(loggedUser, currentEnrollmentState);
+    EnumSet<MatriculationExamEnrollmentState> allowedStates = MatriculationUtils.getAllowedStates(loggedUser, currentEnrollmentState);
     Set<String> allowedStatesStrSet = allowedStates.stream().map(MatriculationExamEnrollmentState::name).collect(Collectors.toSet());
     
     List<MatriculationExamEnrollmentChangeLog> changeLog = enrollment != null ? enrollmentChangeLogDAO.listByEnrollment(enrollment) : Collections.emptyList();
@@ -223,43 +224,6 @@ public class EditEnrollmentViewController extends PyramusViewController {
       Boolean.FALSE.equals(mandatory) ? "OPTIONAL" : null;
   }
   
-  /**
-   * Returns the allowed states the student can be set to by the given user
-   * and their privileges.
-   * 
-   * @param loggedUser
-   * @param currentState
-   * @return
-   */
-  public static EnumSet<MatriculationExamEnrollmentState> getAllowedStates(StaffMember loggedUser,
-      MatriculationExamEnrollmentState currentState) {
-    EnumSet<MatriculationExamEnrollmentState> allowedStates;
-    if (loggedUser.hasAnyRole(Role.ADMINISTRATOR, Role.STUDY_PROGRAMME_LEADER)) {
-      allowedStates = EnumSet.allOf(MatriculationExamEnrollmentState.class);
-    }
-    else {
-      // Limit the states the study guiders etc with less permissions can change the enrollment to
-      // By default, add the current state so the form can be saved without changing state
-      allowedStates = EnumSet.of(currentState);
-
-      switch (currentState) {
-        case PENDING:
-        case SUPPLEMENTATION_REQUEST:
-        case SUPPLEMENTED:
-          allowedStates.add(MatriculationExamEnrollmentState.SUPPLEMENTATION_REQUEST);
-          allowedStates.add(MatriculationExamEnrollmentState.APPROVED);
-          allowedStates.add(MatriculationExamEnrollmentState.REJECTED);
-        break;
-        
-        default:
-          // Any other state does not allow modification if the user doesn't have sufficient privileges.
-        break;
-      }
-    }
-    
-    return allowedStates;
-  }
-
   public class MatriculationExamWithParticipationInfo {
     public MatriculationExamWithParticipationInfo(MatriculationExam exam, MatriculationExamEnrollment enrollment) {
       this.exam = exam;

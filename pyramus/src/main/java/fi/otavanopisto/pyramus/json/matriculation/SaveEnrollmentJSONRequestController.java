@@ -41,7 +41,6 @@ import fi.otavanopisto.pyramus.matriculation.MatriculationExamGrade;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamSubject;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamTerm;
 import fi.otavanopisto.pyramus.rest.controller.MatriculationController;
-import fi.otavanopisto.pyramus.views.matriculation.EditEnrollmentViewController;
 
 public class SaveEnrollmentJSONRequestController extends JSONRequestController {
   
@@ -78,7 +77,7 @@ public class SaveEnrollmentJSONRequestController extends JSONRequestController {
     if (enrollment != null) {
       // Edit existing enrollment
 
-      EnumSet<MatriculationExamEnrollmentState> allowedStates = EditEnrollmentViewController.getAllowedStates(loggedUser, enrollment.getState());
+      EnumSet<MatriculationExamEnrollmentState> allowedStates = MatriculationUtils.getAllowedStates(loggedUser, enrollment.getState());
 
       if (!allowedStates.contains(enrollmentState)) {
         throw new SmvcRuntimeException(PyramusStatusCode.UNDEFINED, "Cannot change state to the requested one");
