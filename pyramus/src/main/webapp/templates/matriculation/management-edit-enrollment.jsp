@@ -16,6 +16,7 @@
     <jsp:include page="/templates/generic/table_support.jsp"></jsp:include>
     <jsp:include page="/templates/generic/dialog_support.jsp"></jsp:include>
     <jsp:include page="/templates/generic/jsonrequest_support.jsp"></jsp:include>
+    <jsp:include page="/templates/generic/jsonform_support.jsp"></jsp:include>
     <jsp:include page="/templates/generic/tabs_support.jsp"></jsp:include>
     <jsp:include page="/templates/generic/searchnavigation_support.jsp"></jsp:include>
     
@@ -300,7 +301,10 @@
         <a class="tabLabel" href="#enrollment">Ilmoittautuminen</a>
       </div>
       <div id="enrollment" class="tabContent">
-        <form method="post">
+        <form method="post" action="saveenrollment.json" ix:jsonform="true">
+          <input type="hidden" name="enrollment" value="${enrollment.id}" />
+          <input type="hidden" name="student" value="${student.id}" />
+        
           <div>
             <div class="genericViewInfoWapper">
               <div class="genericFormSection">

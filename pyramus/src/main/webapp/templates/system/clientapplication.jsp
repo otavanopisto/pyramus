@@ -114,11 +114,11 @@
             </div>
             <div>
               <input type="checkbox" id="skipPrompt" name="skipPrompt" value="1" ${clientApplication.skipPrompt eq true ? 'checked="checked"' : '' } />
-              <label for="active"><fmt:message key="system.clientapplications.skipHeader"/></label>
+              <label for="skipPrompt"><fmt:message key="system.clientapplications.skipHeader"/></label>
             </div>
             <div>
               <input type="checkbox" id="allowAllRedirectURIs" name="allowAllRedirectURIs" value="1" ${clientApplication.allowAllRedirectURIs ? 'checked="checked"' : '' } />
-              <label for="active"><fmt:message key="system.clientapplications.allowAllRedirectURIs"/></label>
+              <label for="allowAllRedirectURIs"><fmt:message key="system.clientapplications.allowAllRedirectURIs"/></label>
             </div>
           </div>
         
