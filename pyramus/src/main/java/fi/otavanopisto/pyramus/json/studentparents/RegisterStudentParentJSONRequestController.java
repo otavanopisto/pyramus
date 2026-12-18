@@ -1,19 +1,15 @@
 package fi.otavanopisto.pyramus.json.studentparents;
 
-import org.apache.commons.lang3.StringUtils;
-
 import fi.internetix.smvc.SmvcRuntimeException;
 import fi.internetix.smvc.StatusCode;
 import fi.internetix.smvc.controllers.JSONRequestContext;
 import fi.otavanopisto.pyramus.I18N.Messages;
 import fi.otavanopisto.pyramus.dao.DAOFactory;
-import fi.otavanopisto.pyramus.dao.base.ContactTypeDAO;
 import fi.otavanopisto.pyramus.dao.base.EmailDAO;
 import fi.otavanopisto.pyramus.dao.users.StudentParentChildDAO;
 import fi.otavanopisto.pyramus.dao.users.StudentParentDAO;
 import fi.otavanopisto.pyramus.dao.users.StudentParentInvitationDAO;
 import fi.otavanopisto.pyramus.dao.users.UserIdentificationDAO;
-import fi.otavanopisto.pyramus.domainmodel.base.ContactType;
 import fi.otavanopisto.pyramus.domainmodel.base.Organization;
 import fi.otavanopisto.pyramus.domainmodel.users.StudentParent;
 import fi.otavanopisto.pyramus.domainmodel.users.StudentParentInvitation;
@@ -24,6 +20,7 @@ import fi.otavanopisto.pyramus.framework.UserUtils;
 import fi.otavanopisto.pyramus.plugin.auth.AuthenticationException;
 import fi.otavanopisto.pyramus.plugin.auth.AuthenticationProviderVault;
 import fi.otavanopisto.pyramus.plugin.auth.InternalAuthenticationProvider;
+import fi.otavanopisto.pyramus.util.StringUtils;
 
 /**
  * The controller responsible of logging in the user with the credentials he has provided. 
@@ -43,7 +40,6 @@ public class RegisterStudentParentJSONRequestController extends JSONRequestContr
       return;
     }
 
-    ContactTypeDAO contactTypeDAO = DAOFactory.getInstance().getContactTypeDAO();
     EmailDAO emailDAO = DAOFactory.getInstance().getEmailDAO();
     StudentParentDAO studentParentDAO = DAOFactory.getInstance().getStudentParentDAO();
     StudentParentChildDAO studentParentChildDAO = DAOFactory.getInstance().getStudentParentChildDAO();
@@ -62,13 +58,7 @@ public class RegisterStudentParentJSONRequestController extends JSONRequestContr
      * - Student cannot be archived
      * - Student must be underage
      */
-    boolean isValidStudent = 
-        studentParentInvitation != null && 
-        !studentParentInvitation.isExpired() &&
-        studentParentInvitation.getStudent() != null &&
-        studentParentInvitation.getStudent().getPerson() != null &&
-        Boolean.FALSE.equals(studentParentInvitation.getStudent().getArchived()) &&
-        Boolean.TRUE.equals(studentParentInvitation.getStudent().getPerson().isUnderAge());
+    boolean isValidStudent = UserUtils.isValidInvitation(studentParentInvitation);
     
     // Validate
     if (!isValidStudent || StringUtils.isBlank(ssnConfirm) || !StringUtils.equalsIgnoreCase(ssnConfirm, studentParentInvitation.getStudent().getPerson().getSocialSecurityNumber())) {
@@ -102,9 +92,9 @@ public class RegisterStudentParentJSONRequestController extends JSONRequestContr
           }
           
           // Require email to be unique
-          boolean unique = true;
-          if (!UserUtils.isAllowedEmail(studentParentInvitation.getEmail(), unique)) {
-            throw new StudentParentRegistrationException(Messages.getInstance().getText(requestContext.getRequest().getLocale(), "generic.errors.emailInUse"));
+          
+          if (!UserUtils.isAllowedUniqueEmail(studentParentInvitation.getEmail())) {
+            throw new StudentParentRegistrationException(Messages.getInstance().getText(requestContext.getRequest().getLocale(), "studentparents.parentRegistration.emailInUseError"));
           }
   
           if (!internalAuthenticationProvider.isAvailableUsername(username)) {
@@ -114,8 +104,7 @@ public class RegisterStudentParentJSONRequestController extends JSONRequestContr
           Organization organization = studentParentInvitation.getStudent().getOrganization();
           studentParent = studentParentDAO.create(studentParentInvitation.getFirstName(), studentParentInvitation.getLastName(), organization);
     
-          ContactType contactType = contactTypeDAO.findById(1L);
-          emailDAO.create(studentParent.getContactInfo(), contactType, true, studentParentInvitation.getEmail()).getId(); 
+          emailDAO.create(studentParent.getContactInfo(), true, studentParentInvitation.getEmail()).getId(); 
 
           try {
             String externalId = internalAuthenticationProvider.createCredentials(username, password1);
@@ -149,7 +138,7 @@ public class RegisterStudentParentJSONRequestController extends JSONRequestContr
           throw new StudentParentRegistrationException(Messages.getInstance().getText(requestContext.getRequest().getLocale(), "studentparents.parentRegistration.userAlreadyParent"));
         }
         
-        studentParentChildDAO.create(studentParent, studentParentInvitation.getStudent(), studentParentInvitation.isContinuedViewPermission());
+        studentParentChildDAO.create(studentParent, studentParentInvitation.getStudent(), studentParentInvitation.isContinuedViewPermission(), studentParentInvitation.getContinuedViewPermissionModified());
         
         studentParentInvitationDAO.delete(studentParentInvitation);
         

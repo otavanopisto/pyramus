@@ -4,8 +4,6 @@ import java.io.UnsupportedEncodingException;
 
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.apache.commons.lang3.StringUtils;
-
 import fi.internetix.smvc.AccessDeniedException;
 import fi.internetix.smvc.LoginRequiredException;
 import fi.internetix.smvc.SmvcRuntimeException;
@@ -16,10 +14,10 @@ import fi.otavanopisto.pyramus.dao.DAOFactory;
 import fi.otavanopisto.pyramus.dao.base.MagicKeyDAO;
 import fi.otavanopisto.pyramus.dao.reports.ReportDAO;
 import fi.otavanopisto.pyramus.domainmodel.base.MagicKey;
-import fi.otavanopisto.pyramus.domainmodel.base.MagicKeyScope;
 import fi.otavanopisto.pyramus.domainmodel.reports.Report;
 import fi.otavanopisto.pyramus.framework.BinaryRequestController;
 import fi.otavanopisto.pyramus.framework.UserRole;
+import fi.otavanopisto.pyramus.util.StringUtils;
 
 public class GetDesignFileBinaryRequestController extends BinaryRequestController {
 
@@ -60,11 +58,7 @@ public class GetDesignFileBinaryRequestController extends BinaryRequestControlle
       if (StringUtils.isNotBlank(headerKey)) {
         MagicKeyDAO magicKeyDAO = DAOFactory.getInstance().getMagicKeyDAO();
         MagicKey magicKey = magicKeyDAO.findByName(headerKey);
-        if (magicKey != null) {
-          // Delete Request scoped MagicKeys automatically
-          if (MagicKeyScope.REQUEST.equals(magicKey.getScope()))
-            magicKeyDAO.delete(magicKey);
-
+        if (magicKey != null && magicKey.isValid()) {
           return;
         }
       }

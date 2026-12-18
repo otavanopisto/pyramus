@@ -156,17 +156,17 @@ public class Servlet extends HttpServlet {
       // Determine suitable request context based on the controller type
 
       if (requestController == null) {
-        requestContext = new PageRequestContext(dispatchContext, request, response, getServletContext(), errorJspPage);
+        requestContext = new PageRequestContext(dispatchContext, request, response, getServletContext(), userTransaction, errorJspPage);
         throw new PageNotFoundException(request.getLocale());
       }
       else if (requestController instanceof PageController) {
-        requestContext = new PageRequestContext(dispatchContext, request, response, getServletContext(), errorJspPage);
+        requestContext = new PageRequestContext(dispatchContext, request, response, getServletContext(), userTransaction, errorJspPage);
       }
       else if (requestController instanceof JSONRequestController) {
-        requestContext = new JSONRequestContext(dispatchContext, request, response, getServletContext());
+        requestContext = new JSONRequestContext(dispatchContext, request, response, getServletContext(), userTransaction);
       }
       else if (requestController instanceof BinaryRequestController) {
-        requestContext = new BinaryRequestContext(dispatchContext, request, response, getServletContext());
+        requestContext = new BinaryRequestContext(dispatchContext, request, response, getServletContext(), userTransaction);
       }
 
       // Let the controller authorize the request. Most common exceptions thrown include

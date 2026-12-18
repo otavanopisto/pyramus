@@ -8,8 +8,15 @@ import java.net.URLConnection;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import javax.transaction.HeuristicMixedException;
+import javax.transaction.HeuristicRollbackException;
+import javax.transaction.NotSupportedException;
+import javax.transaction.RollbackException;
+import javax.transaction.SystemException;
+
 import org.apache.commons.io.IOUtils;
 
+import fi.internetix.smvc.SmvcRuntimeException;
 import fi.internetix.smvc.controllers.JSONRequestContext;
 import fi.otavanopisto.pyramus.dao.DAOFactory;
 import fi.otavanopisto.pyramus.dao.base.MagicKeyDAO;
@@ -19,12 +26,14 @@ import fi.otavanopisto.pyramus.dao.reports.ReportDAO;
 import fi.otavanopisto.pyramus.dao.students.StudentDAO;
 import fi.otavanopisto.pyramus.dao.users.StaffMemberDAO;
 import fi.otavanopisto.pyramus.domainmodel.base.MagicKey;
+import fi.otavanopisto.pyramus.domainmodel.base.MagicKeyScope;
 import fi.otavanopisto.pyramus.domainmodel.file.FileType;
 import fi.otavanopisto.pyramus.domainmodel.reports.Report;
 import fi.otavanopisto.pyramus.domainmodel.students.Student;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
 import fi.otavanopisto.pyramus.framework.JSONRequestController;
 import fi.otavanopisto.pyramus.framework.PyramusFileUtils;
+import fi.otavanopisto.pyramus.framework.PyramusStatusCode;
 import fi.otavanopisto.pyramus.framework.UserRole;
 
 /**
@@ -80,7 +89,18 @@ public class UploadStudentReportJSONRequestController extends JSONRequestControl
     String reportsPort = System.getProperty("reports.port");
 
     String outputMethod = "preview"; // output or preview
-    MagicKey magicKey = magicKeyDAO.findByApplicationScope();
+    
+    MagicKey magicKey = magicKeyDAO.create(MagicKeyScope.REQUEST);
+    
+    try {
+      // In order for the database to be up to date, commit.
+      requestContext.getTransaction().commit();
+      // In order for the platform to finish correctly, start a new transaction
+      requestContext.getTransaction().begin();
+    } catch (SecurityException | IllegalStateException | RollbackException | HeuristicMixedException
+        | HeuristicRollbackException | SystemException | NotSupportedException e) {
+      throw new SmvcRuntimeException(PyramusStatusCode.UNDEFINED, "Failed to commit");
+    }
     
     StringBuilder urlBuilder = new StringBuilder()
       .append(reportsProtocol)

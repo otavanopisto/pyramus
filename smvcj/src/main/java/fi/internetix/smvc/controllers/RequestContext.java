@@ -15,6 +15,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Part;
+import jakarta.transaction.UserTransaction;
 
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.math.NumberUtils;
@@ -39,11 +40,12 @@ public abstract class RequestContext {
    * @param servletResponse The HTTP servlet response
    * @throws FileUploadException 
    */
-  protected RequestContext(RequestDispatchContext requestDispatchContext, HttpServletRequest servletRequest, HttpServletResponse servletResponse, ServletContext servletContext) {
+  protected RequestContext(RequestDispatchContext requestDispatchContext, HttpServletRequest servletRequest, HttpServletResponse servletResponse, ServletContext servletContext, UserTransaction transaction) {
     this.servletRequest = servletRequest;
     this.servletResponse = servletResponse;
     this.requestDispatchContext = requestDispatchContext;
     this.servletContext = servletContext;
+    this.transaction = transaction;
   }
 
   /**
@@ -191,6 +193,19 @@ public abstract class RequestContext {
     return NumberUtils.isNumber(value) ? NumberUtils.toLong(value) : null;  
   }
 
+  /**
+   * Get named parameter value as long. If it doesn't exist or
+   * cannot be parsed to long, returns default value.
+   * 
+   * @param paramName name of the parameter
+   * @param defaultValue default value if the parameter doesn't exist or cannot be parsed to long
+   * @return long value of the parameter or default value in case the parameter value doesn't exist
+   */
+  public long getLong(String paramName, long defaultValue) {
+    String value = getString(paramName);
+    return NumberUtils.toLong(value, defaultValue);
+  }
+
   public BigDecimal getBigDecimal(String paramName) {
     String value = getString(paramName);
     // Since '.' is a universal decimal separator in Java, let's be lenient with ',' as well
@@ -283,6 +298,10 @@ public abstract class RequestContext {
    */
   public abstract void writePostCommitResponse(int statusCode) throws Exception;
 
+  public UserTransaction getTransaction() {
+    return transaction;
+  }
+
   private RequestDispatchContext requestDispatchContext;
   
   /**
@@ -307,4 +326,6 @@ public abstract class RequestContext {
    */
   private List<SmvcMessage> messages = new ArrayList<>();
 
+  private UserTransaction transaction;
+  
 }

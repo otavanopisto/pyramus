@@ -54,6 +54,8 @@ import fi.otavanopisto.pyramus.dao.base.StudyProgrammeCategoryDAO;
 import fi.otavanopisto.pyramus.dao.base.StudyProgrammeDAO;
 import fi.otavanopisto.pyramus.dao.base.SubjectDAO;
 import fi.otavanopisto.pyramus.dao.base.TagDAO;
+import fi.otavanopisto.pyramus.dao.base.TypedContactInfoDAO;
+import fi.otavanopisto.pyramus.dao.base.UserAdditionalContactInfoDAO;
 import fi.otavanopisto.pyramus.dao.changelog.ChangeLogEntryDAO;
 import fi.otavanopisto.pyramus.dao.changelog.ChangeLogEntryEntityDAO;
 import fi.otavanopisto.pyramus.dao.changelog.ChangeLogEntryEntityPropertyDAO;
@@ -112,6 +114,7 @@ import fi.otavanopisto.pyramus.dao.matriculation.MatriculationExamEnrollmentChan
 import fi.otavanopisto.pyramus.dao.matriculation.MatriculationExamEnrollmentDAO;
 import fi.otavanopisto.pyramus.dao.matriculation.MatriculationExamSubjectSettingsDAO;
 import fi.otavanopisto.pyramus.dao.matriculation.MatriculationGradeDAO;
+import fi.otavanopisto.pyramus.dao.matriculation.MatriculationPersonFlagDAO;
 import fi.otavanopisto.pyramus.dao.modules.ModuleComponentDAO;
 import fi.otavanopisto.pyramus.dao.modules.ModuleDAO;
 import fi.otavanopisto.pyramus.dao.projects.ProjectDAO;
@@ -142,6 +145,7 @@ import fi.otavanopisto.pyramus.dao.students.StudentGroupDAO;
 import fi.otavanopisto.pyramus.dao.students.StudentGroupStudentDAO;
 import fi.otavanopisto.pyramus.dao.students.StudentGroupUserDAO;
 import fi.otavanopisto.pyramus.dao.students.StudentImageDAO;
+import fi.otavanopisto.pyramus.dao.students.StudentLanguageSkillLevelDAO;
 import fi.otavanopisto.pyramus.dao.students.StudentLodgingPeriodDAO;
 import fi.otavanopisto.pyramus.dao.students.StudentStudyEndReasonDAO;
 import fi.otavanopisto.pyramus.dao.students.StudentStudyPeriodDAO;
@@ -241,6 +245,10 @@ public class DAOFactory {
     return (MatriculationGradeDAO) findByClass(MatriculationGradeDAO.class);
   }
 
+  public MatriculationPersonFlagDAO getMatriculationPersonFlagDAO() {
+    return (MatriculationPersonFlagDAO) findByClass(MatriculationPersonFlagDAO.class);
+  }
+
   /* Student */
   
   public fi.otavanopisto.pyramus.dao.students.StudentDAO getStudentDAO() {
@@ -289,6 +297,10 @@ public class DAOFactory {
   
   public StudentImageDAO getStudentImageDAO() {
     return (StudentImageDAO) findByClass(StudentImageDAO.class);
+  }
+  
+  public StudentLanguageSkillLevelDAO getStudentLanguageSkillLevelDAO() {
+    return (StudentLanguageSkillLevelDAO) findByClass(StudentLanguageSkillLevelDAO.class);
   }
 
   public StudentStudyEndReasonDAO getStudentStudyEndReasonDAO() {
@@ -655,6 +667,14 @@ public class DAOFactory {
     return (ContactInfoDAO) findByClass(ContactInfoDAO.class);
   }
 
+  public TypedContactInfoDAO getTypedContactInfoDAO() {
+    return (TypedContactInfoDAO) findByClass(TypedContactInfoDAO.class);
+  }
+  
+  public UserAdditionalContactInfoDAO getStudentAdditionalContactInfoDAO() {
+    return (UserAdditionalContactInfoDAO) findByClass(UserAdditionalContactInfoDAO.class);
+  }
+  
   public ContactTypeDAO getContactTypeDAO() {
     return (ContactTypeDAO) findByClass(ContactTypeDAO.class);
   }

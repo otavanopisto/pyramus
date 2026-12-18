@@ -894,7 +894,10 @@
   <body onload="onLoad(event);" ix:enabledrafting="true">
     <jsp:include page="/templates/generic/header.jsp"></jsp:include>
     
-    <h1 class="genericPageHeader"><fmt:message key="grading.manageTransferCredits.pageTitle"/></h1>
+    <h1 class="genericPageHeader">
+      <fmt:message key="grading.manageTransferCredits.pageTitle"/>
+      <a href="${pageContext.request.contextPath}/students/viewstudent.page?person=${student.person.id}" class="pyramusViewLink pyramusViewLinkEye"><fmt:message key="students.editStudent.basicTabRelatedActionLabel"/></a>
+    </h1>
     
     <div id="manageTransferCreditsFormContainer"> 
       <div class="genericFormContainer"> 
@@ -996,7 +999,13 @@
     
           <div id="conversionTables" class="tabContentixTableFormattedData">
             <h1>OPS-vastaavuustaulukot</h1>
-            <div id="conversionTableContainer"></div>
+            <p>
+              - Modulin tunnisteen perässä +-merkintä: Moduli hyväksiluetaan useammaksi moduliksi<br/>
+              - Modulin tunnisteen perässä sulut: Suluissa hyväksiluettavan modulin arvosana<br/>
+              - K-merkintä: käsin korjattava<br/>
+              - Automaattisia konversioita, joissa useammasta kurssista tulisi yksi hyväksiluettava kurssi, ei tällä hetkellä tueta. Näistä tulee K-merkinnät<br/>
+            </p>
+            <div id="conversionTableContainer" class="manageTransferCreditsConversionTableContainer"></div>
           </div>
 
           <div class="genericFormSubmitSectionOffTab">

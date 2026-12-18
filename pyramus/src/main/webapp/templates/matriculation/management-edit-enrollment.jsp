@@ -3,6 +3,8 @@
 <%@ taglib uri="http://java.sun.com/jsp/jstl/fmt" prefix="fmt" %>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/functions" prefix="fn" %>
 
+<%@ page import="fi.otavanopisto.pyramus.matriculation.MatriculationExamEnrollmentFlag" %>
+
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
 
 <html>
@@ -14,6 +16,7 @@
     <jsp:include page="/templates/generic/table_support.jsp"></jsp:include>
     <jsp:include page="/templates/generic/dialog_support.jsp"></jsp:include>
     <jsp:include page="/templates/generic/jsonrequest_support.jsp"></jsp:include>
+    <jsp:include page="/templates/generic/jsonform_support.jsp"></jsp:include>
     <jsp:include page="/templates/generic/tabs_support.jsp"></jsp:include>
     <jsp:include page="/templates/generic/searchnavigation_support.jsp"></jsp:include>
     
@@ -27,6 +30,9 @@
           termOptions.push({value: "SPRING" + y, text: "Kevät " + y});
           termOptions.push({value: "AUTUMN" + y, text: "Syksy " + y});
         }
+        
+        var finishedTermOptions = termOptions.slice(); // Copy of termOptions
+        finishedTermOptions.push({value: "", text: "Ei tiedossa tai yli 2,5v vanha"});
         
         var subjectOptions = JSON.parse(JSDATA["subjectOptions"]);
         
@@ -140,7 +146,7 @@
             dataType : 'select',
             editable: true,
             paramName: 'term',
-            options: termOptions
+            options: finishedTermOptions
           }, {
             header : 'Aine',
             width: 300,
@@ -295,7 +301,10 @@
         <a class="tabLabel" href="#enrollment">Ilmoittautuminen</a>
       </div>
       <div id="enrollment" class="tabContent">
-        <form method="post">
+        <form method="post" action="saveenrollment.json" ix:jsonform="true">
+          <input type="hidden" name="enrollment" value="${enrollment.id}" />
+          <input type="hidden" name="student" value="${student.id}" />
+        
           <div>
             <div class="genericViewInfoWapper">
               <div class="genericFormSection">
@@ -464,14 +473,7 @@
                   <jsp:param name="helpLocale" value="matriculation.editEnrollment.candidateNumber.help"/>
                 </jsp:include>
                 <div>
-                  <c:choose>
-                    <c:when test="${!empty enrollment.candidateNumber}">
-                      ${enrollment.candidateNumber}
-                    </c:when>
-                    <c:otherwise>
-                      -
-                    </c:otherwise>
-                  </c:choose>
+                  <input type="number" name="candidateNumber" ${state != 'FILLED_ON_BEHALF' ? 'disabled="disabled"' : ''} value="${enrollment.candidateNumber}" style="width: 70px;" />
                 </div>
               </div>
   
@@ -543,6 +545,14 @@
   
               <div class="genericFormSection">
                 <jsp:include page="/templates/generic/fragments/formtitle.jsp">
+                  <jsp:param name="titleLocale" value="matriculation.editEnrollment.message"/>
+                  <jsp:param name="helpLocale" value="matriculation.editEnrollment.message.help"/>
+                </jsp:include>            
+                <textarea name="message" cols="80" rows="8">${fn:escapeXml(enrollment.message)}</textarea>
+              </div>
+  
+              <div class="genericFormSection">
+                <jsp:include page="/templates/generic/fragments/formtitle.jsp">
                   <jsp:param name="titleLocale" value="matriculation.editEnrollment.contactInfoChange"/>
                   <jsp:param name="helpLocale" value="matriculation.editEnrollment.contactInfoChange.help"/>
                 </jsp:include>            
@@ -551,10 +561,10 @@
   
               <div class="genericFormSection">
                 <jsp:include page="/templates/generic/fragments/formtitle.jsp">
-                  <jsp:param name="titleLocale" value="matriculation.editEnrollment.message"/>
-                  <jsp:param name="helpLocale" value="matriculation.editEnrollment.message.help"/>
-                </jsp:include>            
-                <textarea name="message" cols="80" rows="8">${fn:escapeXml(enrollment.message)}</textarea>
+                  <jsp:param name="titleLocale" value="matriculation.editEnrollment.opintopolkuUrl"/>
+                  <jsp:param name="helpLocale" value="matriculation.editEnrollment.opintopolkuUrl.help"/>
+                </jsp:include>
+                <input type="text" name="opintopolkuUrl" size="50" value="${fn:escapeXml(enrollment.opintopolkuUrl)}" />
               </div>
   
               <div class="genericFormSection">
@@ -597,6 +607,21 @@
                 <span class="genericTableAddRowLinkContainer" id="addPlannedTableRow"><fmt:message key="matriculation.editEnrollment.planned.addRow"/></span>
               </div>
               <div id="plannedAttendancesTableContainer"></div>
+            </div>
+            
+            <div class="genericViewInfoWapper">
+              <div class="genericFormSection">
+                <jsp:include page="/templates/generic/fragments/formtitle.jsp">
+                  <jsp:param name="titleLocale" value="matriculation.editEnrollment.specialArrangements"/>
+                </jsp:include>
+                
+                <c:forEach var="flagEnum" items="<%= MatriculationExamEnrollmentFlag.values() %>">
+                  <div>
+                    <input type="checkbox" name="flag.${flagEnum}" id="flag.${flagEnum}" value="1" ${matriculationPersonFlags.contains(flagEnum) ? 'checked="checked"' : ''}/>
+                    <label for="flag.${flagEnum}"><fmt:message key="generic.matriculation.enrollmentFlags.${flagEnum}"/></label>
+                  </div>
+                </c:forEach>
+              </div>
             </div>
             
             <div class="genericViewInfoWapper">

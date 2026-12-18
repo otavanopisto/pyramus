@@ -14,9 +14,9 @@
     <link type="text/css" rel="stylesheet" href="${pageContext.request.contextPath}/scripts/parsley/parsley.css"/>
     <link type="text/css" rel="stylesheet" href="${pageContext.request.contextPath}/css/application.css"/>
 
-    <script defer="defer" type="text/javascript" src="//code.jquery.com/jquery-1.12.4.min.js"></script>
-    <script defer="defer" type="text/javascript" src="//code.jquery.com/ui/1.12.1/jquery-ui.min.js"></script>
-    <script defer="defer" type="text/javascript" src="//cdnjs.cloudflare.com/ajax/libs/blueimp-file-upload/9.28.0/js/jquery.fileupload.min.js"></script>
+    <jsp:include page="/templates/generic/jquery_support.jsp">
+      <jsp:param name="includeFileUpload" value="true"/>
+    </jsp:include>
     <script defer="defer" type="text/javascript" src="${pageContext.request.contextPath}/scripts/parsley/parsley.min.js"></script>
     <script defer="defer" type="text/javascript" src="${pageContext.request.contextPath}/scripts/parsley/fi.js"></script>
     <script defer="defer" type="text/javascript" src="${pageContext.request.contextPath}/scripts/moment/moment.min.js"></script>
@@ -78,11 +78,11 @@
           <section class="application-content__form">
             <form class="application-form">
               <input id="v" type="hidden" name="v" value="${verificationToken}"/>
-              <section class="form-section section-edit-info">
+              <section class="form-section">
                 <div class="form-section__field-container field-birthday">
                   <label for="field-birthday" class="required">Hakijan syntymäaika</label>
-                  <input type="text" id="field-birthday" name="field-birthday" data-parsley-required="true"><br/>
-                  <span class="field-help">Esitysmuoto p.k.vvvv (esim. 15.3.1995)</span>
+                  <input type="text" id="field-birthday" name="field-birthday" data-parsley-required-if-shown="true" data-parsley-validate-if-empty="true" data-parsley-date-format="">
+                  <span class="field-help">Esitysmuoto <span translate="no">p.k.vvvv</span> (esim. 15.3.1995)</span>
                 </div>
               </section> 
               <nav class="form-navigation">

@@ -16,12 +16,13 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang.math.NumberUtils;
 import org.apache.commons.lang3.EnumUtils;
-import org.apache.commons.lang3.StringUtils;
 
 import fi.internetix.smvc.controllers.PageRequestContext;
-import fi.otavanopisto.pyramus.applications.AlternativeLine;
 import fi.otavanopisto.pyramus.applications.ApplicationUtils;
-import fi.otavanopisto.pyramus.applications.InternetixStudyProgramme;
+import fi.otavanopisto.pyramus.applications.StudyProgrammeAikuislukio;
+import fi.otavanopisto.pyramus.applications.StudyProgrammeAineopiskelu;
+import fi.otavanopisto.pyramus.applications.StudyProgrammeAineopiskelupk;
+import fi.otavanopisto.pyramus.applications.StudyProgrammeNettilukio;
 import fi.otavanopisto.pyramus.dao.DAOFactory;
 import fi.otavanopisto.pyramus.dao.application.ApplicationDAO;
 import fi.otavanopisto.pyramus.dao.application.ApplicationEmailVerificationDAO;
@@ -39,9 +40,11 @@ import fi.otavanopisto.pyramus.domainmodel.base.Person;
 import fi.otavanopisto.pyramus.domainmodel.base.School;
 import fi.otavanopisto.pyramus.domainmodel.students.StudentExaminationType;
 import fi.otavanopisto.pyramus.domainmodel.users.StaffMember;
+import fi.otavanopisto.pyramus.domainmodel.users.StudentParent;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
 import fi.otavanopisto.pyramus.framework.PyramusViewController;
 import fi.otavanopisto.pyramus.framework.UserRole;
+import fi.otavanopisto.pyramus.util.StringUtils;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
 
@@ -95,43 +98,92 @@ public class ViewApplicationViewController extends PyramusViewController {
       Map<String, String> fields = new LinkedHashMap<>();
       sections.put("Perustiedot", fields);
       
-      if (application.getApplicantEditable()) {
-        fields.put("Muokkaustunnus", application.getReferenceCode());
-      }
+      fields.put("Muokkaustunnus", application.getReferenceCode());
       String applicationLine = getFormValue(formData, "field-line");
       fields.put("Linja", ApplicationUtils.applicationLineUiValue(applicationLine));
-      if (StringUtils.equals("nettilukio", applicationLine) || StringUtils.equals("nettipk",  applicationLine)) {
-        AlternativeLine altLine = EnumUtils.getEnum(AlternativeLine.class, getFormValue(formData, "field-nettilukio_alternativelines"));
-        if (AlternativeLine.PRIVATE == altLine) {
-          fields.put("Opintojen tyyppi", "Yksityisopiskelu");
+      
+      // Nettilukio koulutusohjelma
+      
+      if (StringUtils.equals(applicationLine, ApplicationUtils.LINE_NETTILUKIO)) {
+        StudyProgrammeNettilukio altLine = EnumUtils.getEnum(StudyProgrammeNettilukio.class, getFormValue(formData, "field-nettilukio_alternativelines"));
+        if (StudyProgrammeNettilukio.PRIVATE == altLine) {
+          fields.put("Koulutusohjelma", "Nettilukio/yksityisopiskelu (aineopiskelu)");
         }
-        else if (AlternativeLine.YO == altLine) {
-          fields.put("Opintojen tyyppi", "Aineopiskelu/yo-tutkinto");
+        else if (StudyProgrammeNettilukio.YO == altLine) {
+          fields.put("Koulutusohjelma", "Aineopiskelu/yo-tutkinto");
         }
+        else if (StudyProgrammeNettilukio.EU_ETA == altLine) {
+          fields.put("Koulutusohjelma", "Nettilukio/yksityisopiskelu (EU- ja ETA-maiden ulkopuoliset opiskelijat)");
+        }
+        else {
+          fields.put("Koulutusohjelma", "Nettilukio");
+        }
+      }
 
+      // Maksuton oppivelvollisuus: nettilukio, nettilukio (oppivelvolliset), nettiperuskoulu
+      
+      if (StringUtils.equalsAny(applicationLine, ApplicationUtils.LINE_NETTILUKIO, ApplicationUtils.LINE_NETTILUKIO_OV, ApplicationUtils.LINE_NETTIPK)) {
         String compulsoryStudies = getFormValue(formData, "field-nettilukio_compulsory");
-
         fields.put("Maksuton oppivelvollisuus", StringUtils.equals(compulsoryStudies, "compulsory") ? "Maksuttoman oppivelvollisuuden piirissä" :
           StringUtils.equals(compulsoryStudies, "non_compulsory") ? "Ei maksuttoman oppivelvollisuuden piirissä" : "Ei koske opiskelijaa");
         if (StringUtils.equals(compulsoryStudies, "compulsory")) {
           String compulsoryEndDateStr = getFormValue(formData, "field-nettilukio_compulsory_enddate");
           if (StringUtils.isNotBlank(compulsoryEndDateStr)) {
-            fields.put("Maksuton oppivelvollisuus päättynyt alkaen", compulsoryEndDateStr);
+            fields.put("Maksuton oppivelvollisuus päättyy", compulsoryEndDateStr);
           }
         }
       }
-      if (StringUtils.equals("aineopiskelupk", applicationLine)) {
-        InternetixStudyProgramme altLine = EnumUtils.getEnum(InternetixStudyProgramme.class, getFormValue(formData, "field-internetix_alternativelines"));
-        if (InternetixStudyProgramme.OPPILAITOS == altLine) {
+      
+      // Aineopiskelu/lukio koulutusohjelma
+      
+      if (StringUtils.equals(applicationLine, ApplicationUtils.LINE_AINEOPISKELU)) {
+        StudyProgrammeAineopiskelu altLine = EnumUtils.getEnum(StudyProgrammeAineopiskelu.class, getFormValue(formData, "field-aineopiskelu-studyprogramme"));
+        if (StudyProgrammeAineopiskelu.AINEOPISKELU_OPPIVELVOLLISET == altLine) { 
+          fields.put("Koulutusohjelma", "Aineopiskelu/lukio (oppivelvolliset)");
+        }
+        else if (StudyProgrammeAineopiskelu.KAHDEN_TUTKINNON_OPINNOT == altLine) {
+          fields.put("Koulutusohjelma", "Kahden tutkinnon opinnot");
+        }
+        else if (StudyProgrammeAineopiskelu.AINEOPISKELU_VALMISTUNEET == altLine) {
+          fields.put("Koulutusohjelma", "Aineopiskelu/valmistuneet");
+        }
+        else if (StudyProgrammeAineopiskelu.EU_ETA == altLine) {
+          fields.put("Koulutusohjelma", "Aineopiskelu/lukio (EU- ja ETA-maiden ulkopuoliset opiskelijat)");
+        }
+        else {
+          fields.put("Koulutusohjelma", "Aineopiskelu/lukio");
+        }
+      }
+      
+      // Aineopiskelu/perusopetus koulutusohjelma
+      
+      if (StringUtils.equals(applicationLine, ApplicationUtils.LINE_AINEOPISKELU_PK)) {
+        StudyProgrammeAineopiskelupk altLine = EnumUtils.getEnum(StudyProgrammeAineopiskelupk.class, getFormValue(formData, "field-internetix_alternativelines"));
+        if (StudyProgrammeAineopiskelupk.OPPILAITOS == altLine) {
           fields.put("Koulutusohjelma", "Aineopiskelu/perusopetus (oppilaitos ilmoittaa)");
         }
-        else if (InternetixStudyProgramme.OPPIVELVOLLINEN == altLine) {
+        else if (StudyProgrammeAineopiskelupk.OPPIVELVOLLINEN == altLine) {
           fields.put("Koulutusohjelma", "Aineopiskelu/perusopetus (oppivelvolliset)");
         }
         else {
           fields.put("Koulutusohjelma", "Aineopiskelu/perusopetus");
         }
       }
+      
+      // Aikuislukio koulutusohjelma
+
+      if (StringUtils.equals(applicationLine, ApplicationUtils.LINE_AIKUISLUKIO)) {
+        StudyProgrammeAikuislukio altLine = EnumUtils.getEnum(StudyProgrammeAikuislukio.class, getFormValue(formData, "field-aikuislukio-studyprogramme"));
+        if (StudyProgrammeAikuislukio.EU_ETA == altLine) { 
+          fields.put("Koulutusohjelma", "Otavan Opiston aikuislukio (EU- ja ETA-maiden ulkopuoliset opiskelijat)");
+        }
+        else {
+          fields.put("Koulutusohjelma", "Aikuislukio");
+        }
+      }
+      
+      // Takaisin kaikille yhteisiin perustietoihin
+      
       fields.put("Nimi", String.format("%s, %s", getFormValue(formData, "field-last-name"), getFormValue(formData, "field-first-names")));
       if (StringUtils.isNotBlank(getFormValue(formData, "field-nickname"))) {
         fields.put("Kutsumanimi", getFormValue(formData, "field-nickname"));
@@ -140,7 +192,7 @@ public class ViewApplicationViewController extends PyramusViewController {
       if (StringUtils.isNotBlank(ssn)) {
         fields.put("Henkilötunnus", ssn);
       }
-      String birthday = ApplicationUtils.extractBirthdayString(application);
+      String birthday = ApplicationUtils.extractBirthdayString(formData);
       if (StringUtils.isNotEmpty(birthday)) {
         fields.put("Syntymäaika", birthday);
       }
@@ -162,6 +214,9 @@ public class ViewApplicationViewController extends PyramusViewController {
       fields.put("Kotikunta", ApplicationUtils.municipalityUiValue(getFormValue(formData, "field-municipality")));
       fields.put("Kansallisuus", ApplicationUtils.nationalityUiValue(getFormValue(formData, "field-nationality")));
       fields.put("Äidinkieli", ApplicationUtils.languageUiValue(getFormValue(formData, "field-language")));
+      if (StringUtils.isNotBlank(getFormValue(formData, "field-language-skill"))) {
+        fields.put("Suomen kielen taitotaso", getFormValue(formData, "field-language-skill"));
+      }
       fields.put("Puhelinnumero", getFormValue(formData, "field-phone"));
       String applicantMail = getFormValue(formData, "field-email");
       if (mailVerificationEnabled) {
@@ -174,12 +229,22 @@ public class ViewApplicationViewController extends PyramusViewController {
 
       // Alaikäisen hakemustiedot
       
-      if (ApplicationUtils.isUnderage(application)) {
+      if (ApplicationUtils.isUnderage(formData)) {
         fields = new LinkedHashMap<>();
         sections.put("Alaikäisen hakemustiedot", fields);
         if (StringUtils.isNotBlank(getFormValue(formData, "field-underage-grounds"))) { 
           fields.put("Hakemusperusteet", getFormValue(formData, "field-underage-grounds")); 
         }
+        
+        // Huoltaja 1
+        
+        String firstName = getFormValue(formData, "field-underage-first-name");
+        String lastName = getFormValue(formData, "field-underage-last-name");
+        String streetAddress = getFormValue(formData, "field-underage-street-address");
+        String zipCode = getFormValue(formData, "field-underage-zip-code");
+        String city = getFormValue(formData, "field-underage-city");
+        String country = getFormValue(formData, "field-underage-country");
+        String phone = getFormValue(formData, "field-underage-phone");
         String guardianMail = getFormValue(formData, "field-underage-email");
         if (!StringUtils.isBlank(guardianMail) && mailVerificationEnabled) {
           ApplicationEmailVerification verification = verificationDAO.findByApplicationAndEmail(application, guardianMail);
@@ -188,16 +253,26 @@ public class ViewApplicationViewController extends PyramusViewController {
           }
         }
         fields.put("Huoltajan yhteystiedot", String.format("%s %s\n%s\n%s %s\n%s\n%s\n%s",
-          getFormValue(formData, "field-underage-first-name"),
-          getFormValue(formData, "field-underage-last-name"),
-          getFormValue(formData, "field-underage-street-address"),
-          getFormValue(formData, "field-underage-zip-code"),
-          getFormValue(formData, "field-underage-city"),
-          getFormValue(formData, "field-underage-country"),
-          "Puh: " + getFormValue(formData, "field-underage-phone"),
-          "Sähköposti: " + guardianMail));
-        if (StringUtils.isNotBlank(getFormValue(formData, "field-underage-first-name-2"))) {
-          guardianMail = getFormValue(formData, "field-underage-email-2");
+            firstName,
+            lastName,
+            streetAddress,
+            zipCode,
+            city,
+            country,
+            StringUtils.isBlank(phone) ? "" : "Puh: " + phone,
+            StringUtils.isBlank(guardianMail) ? "" : "Sähköposti: " + guardianMail));
+
+        // Huoltaja 2
+        
+        firstName = getFormValue(formData, "field-underage-first-name-2");
+        lastName = getFormValue(formData, "field-underage-last-name-2");
+        streetAddress = getFormValue(formData, "field-underage-street-address-2");
+        zipCode = getFormValue(formData, "field-underage-zip-code-2");
+        city = getFormValue(formData, "field-underage-city-2");
+        country = getFormValue(formData, "field-underage-country-2");
+        phone = getFormValue(formData, "field-underage-phone-2");
+        guardianMail = getFormValue(formData, "field-underage-email-2");
+        if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city, phone, guardianMail)) {
           if (!StringUtils.isBlank(guardianMail) && mailVerificationEnabled) {
             ApplicationEmailVerification verification = verificationDAO.findByApplicationAndEmail(application, guardianMail);
             if (verification != null && !verification.isVerified()) {
@@ -205,17 +280,27 @@ public class ViewApplicationViewController extends PyramusViewController {
             }
           }
           fields.put("Huoltajan yhteystiedot 2", String.format("%s %s\n%s\n%s %s\n%s\n%s\n%s",
-              getFormValue(formData, "field-underage-first-name-2"),
-              getFormValue(formData, "field-underage-last-name-2"),
-              getFormValue(formData, "field-underage-street-address-2"),
-              getFormValue(formData, "field-underage-zip-code-2"),
-              getFormValue(formData, "field-underage-city-2"),
-              getFormValue(formData, "field-underage-country-2"),
-              "Puh: " + getFormValue(formData, "field-underage-phone-2"),
-              "Sähköposti: " + guardianMail));
+              firstName,
+              lastName,
+              streetAddress,
+              zipCode,
+              city,
+              country,
+              StringUtils.isBlank(phone) ? "" : "Puh: " + phone,
+              StringUtils.isBlank(guardianMail) ? "" : "Sähköposti: " + guardianMail));
         }
-        if (StringUtils.isNotBlank(getFormValue(formData, "field-underage-first-name-3"))) {
-          guardianMail = getFormValue(formData, "field-underage-email-3");
+
+        // Huoltaja 3
+        
+        firstName = getFormValue(formData, "field-underage-first-name-3");
+        lastName = getFormValue(formData, "field-underage-last-name-3");
+        streetAddress = getFormValue(formData, "field-underage-street-address-3");
+        zipCode = getFormValue(formData, "field-underage-zip-code-3");
+        city = getFormValue(formData, "field-underage-city-3");
+        country = getFormValue(formData, "field-underage-country-3");
+        phone = getFormValue(formData, "field-underage-phone-3");
+        guardianMail = getFormValue(formData, "field-underage-email-3");
+        if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city, phone, guardianMail)) {
           if (!StringUtils.isBlank(guardianMail) && mailVerificationEnabled) {
             ApplicationEmailVerification verification = verificationDAO.findByApplicationAndEmail(application, guardianMail);
             if (verification != null && !verification.isVerified()) {
@@ -223,43 +308,45 @@ public class ViewApplicationViewController extends PyramusViewController {
             }
           }
           fields.put("Huoltajan yhteystiedot 3", String.format("%s %s\n%s\n%s %s\n%s\n%s\n%s",
-              getFormValue(formData, "field-underage-first-name-3"),
-              getFormValue(formData, "field-underage-last-name-3"),
-              getFormValue(formData, "field-underage-street-address-3"),
-              getFormValue(formData, "field-underage-zip-code-3"),
-              getFormValue(formData, "field-underage-city-3"),
-              getFormValue(formData, "field-underage-country-3"),
-              "Puh: " + getFormValue(formData, "field-underage-phone-3"),
-              "Sähköposti: " + guardianMail));
+              firstName,
+              lastName,
+              streetAddress,
+              zipCode,
+              city,
+              country,
+              StringUtils.isBlank(phone) ? "" : "Puh: " + phone,
+              StringUtils.isBlank(guardianMail) ? "" : "Sähköposti: " + guardianMail));
         }
       }
       
-      // Aineopiskelijan koulutusaste ja oppilaitos
+      // Aineopiskelijan lisätiedot
       
-      if (ApplicationUtils.isInternetixLine(getFormValue(formData, "field-line"))) {
-        fields = new LinkedHashMap<>();
-        sections.put("Koulutusaste", fields);
-        boolean isContractSchool = false;
+      if (ApplicationUtils.isInternetixLine(applicationLine)) {
         fields = new LinkedHashMap<>();
         sections.put("Aineopiskelijan oppilaitos", fields);
         fields.put("Opiskelee muualla", StringUtils.equals(getFormValue(formData, "field-internetix-school"), "kylla") ? "Kyllä" : "Ei");
         if (StringUtils.equals(getFormValue(formData, "field-internetix-school"), "kylla")) {
+          boolean isContractSchool = ApplicationUtils.isContractSchool(formData);
+          fields.put("Sopimusoppilaitos", isContractSchool ? "Kyllä" : "Ei");
           School school = ApplicationUtils.resolveSchool(formData);
-          isContractSchool = ApplicationUtils.isContractSchool(formData);
           if (school == null) {
             fields.put("Oppilaitos", getFormValue(formData, "field-internetix-contract-school-name"));
             fields.put("Opiskelupaikkakunta", getFormValue(formData, "field-internetix-contract-school-municipality"));
             fields.put("Oppilaitoksen yhteyshenkilö", getFormValue(formData, "field-internetix-contract-school-contact"));
-            StudentExaminationType examinationType = ApplicationUtils.resolveStudentExaminationType(
-                getFormValue(formData, "field-internetix-contract-school-degree"));
-            if (examinationType != null) {
-              fields.put("Tutkintotyyppi", examinationType.getName());
-            }
           }
           else {
             fields.put("Oppilaitos", school.getName());
           }
-          fields.put("Sopimusoppilaitos", isContractSchool ? "Kyllä" : "Ei");
+          if (isContractSchool && StringUtils.equals(applicationLine, ApplicationUtils.LINE_AINEOPISKELU)) {
+            String paid = getFormValue(formData, "field-internetix-contract-school-paid");
+            if (!StringUtils.isEmpty(paid)) {
+              fields.put("Opintojen maksaja", StringUtils.equals(paid, "self") ? "Itse" : "Oppilaitos");
+            }
+          }
+          StudentExaminationType examinationType = ApplicationUtils.resolveStudentExaminationType(getFormValue(formData, "field-internetix-contract-school-degree"));
+          if (examinationType != null) {
+            fields.put("Tutkintotyyppi", examinationType.getName());
+          }
         }
       }
       
@@ -295,17 +382,31 @@ public class ViewApplicationViewController extends PyramusViewController {
         fields.put("Aiemmat opinnot", sb.toString());
       }
       
-      // #1349: Nämä kaksi poistuneet lomakkeelta
-      
-      if (StringUtils.isNotBlank(getFormValue(formData, "field-previous-studies-nettilukio-school"))) {
-        fields.put("Aiempi oppilaitos", getFormValue(formData, "field-previous-studies-nettilukio-school"));
+      // #1771: Nettilukio (oppivelvolliset) aiemmat opinnot
+
+      previousStudies = getFormValue(formData, "field-previous-studies-nettilukioov");
+      if (StringUtils.isNotBlank(previousStudies)) {
+        StringBuffer sb = new StringBuffer();
+        if (StringUtils.startsWith(previousStudies, "[")) {
+          JSONArray a = formData.getJSONArray("field-previous-studies-nettilukioov");
+          for (int i = 0; i < a.size(); i++) {
+            if (sb.length() > 0) {
+              sb.append(", ");
+            }
+            sb.append(ApplicationUtils.previousStudiesUiValueOppivelvolliset(a.getString(i)));
+          }
+        }
+        else {
+          sb.append(ApplicationUtils.previousStudiesUiValueOppivelvolliset(previousStudies));
+        }
+        fields.put("Aiemmat opinnot", sb.toString());
       }
-      if (StringUtils.isNotBlank(getFormValue(formData, "field-previous-studies-nettilukio-duration"))) {
-        fields.put("Aiempien opintojen kesto", getFormValue(formData, "field-previous-studies-nettilukio-duration"));
-      }
-      
+
       if (StringUtils.isNotBlank(getFormValue(formData, "field-previous-studies-nettilukio-other"))) {
         fields.put("Kerro tarkemmin", getFormValue(formData, "field-previous-studies-nettilukio-other"));
+      }
+      if (StringUtils.isNotBlank(getFormValue(formData, "field-previous-studies-nettilukioov-other"))) {
+        fields.put("Kerro tarkemmin", getFormValue(formData, "field-previous-studies-nettilukioov-other"));
       }
       if (StringUtils.isNotBlank(getFormValue(formData, "field-elementary-done"))) {
         fields.put("Valmistunut peruskoulusta", getFormValue(formData, "field-elementary-done"));
@@ -322,8 +423,22 @@ public class ViewApplicationViewController extends PyramusViewController {
       if (StringUtils.isNotBlank(getFormValue(formData, "field-previous-matriculation-exams-nettilukio-when"))) {
         fields.put("Milloin olet viimeksi osallistunut yo-kokeisiin?", getFormValue(formData, "field-previous-matriculation-exams-nettilukio-when"));
       }
+      // Stupid field name but needed for backwards compatibility :|
+      if (StringUtils.isNotBlank(getFormValue(formData, "field-previous-yo-yes"))) {
+        String link = getFormValue(formData, "field-previous-yo-yes");
+        fields.put("Suoritustietolinkki", String.format("<a href=\"%s\" target=\"_blank\">%s</a>", link, link));
+      }
       if (StringUtils.isNotBlank(getFormValue(formData, "field-high-school-length"))) {
         fields.put("Aiempien lukio-opintojen kesto", getFormValue(formData, "field-high-school-length"));
+      }
+      if (StringUtils.isNotBlank(getFormValue(formData, "field-previous-matriculation-exams-nettilukioov"))) {
+        fields.put("Oletko suorittanut aiemmin yo-kokeita?", simpleBooleanUiValue(getFormValue(formData, "field-previous-matriculation-exams-nettilukioov")));
+      }
+      if (StringUtils.isNotBlank(getFormValue(formData, "field-previous-matriculation-exams-nettilukioov-when"))) {
+        fields.put("Milloin olet viimeksi osallistunut yo-kokeisiin?", getFormValue(formData, "field-previous-matriculation-exams-nettilukioov-when"));
+      }
+      if (StringUtils.isNotBlank(getFormValue(formData, "field-high-school-length-ov"))) {
+        fields.put("Aiempien lukio-opintojen kesto", getFormValue(formData, "field-high-school-length-ov"));
       }
       if (StringUtils.isNotBlank(getFormValue(formData, "field-other-school"))) {
         fields.put("Opiskelee toisessa oppilaitoksessa", simpleBooleanUiValue(getFormValue(formData, "field-other-school")));
@@ -334,8 +449,8 @@ public class ViewApplicationViewController extends PyramusViewController {
       if (StringUtils.isNotBlank(getFormValue(formData, "field-goals"))) {
         fields.put("Opiskelutavoitteet", goalsUiValue(getFormValue(formData, "field-goals")));
       }
-      if (StringUtils.isNotBlank(getFormValue(formData, "field-foreign-student"))) {
-        fields.put("Ulkomainen vaihto-opiskelija", simpleBooleanUiValue(getFormValue(formData, "field-foreign-student")));
+      if (StringUtils.isNotBlank(getFormValue(formData, "field-goals-nettilukioov"))) {
+        fields.put("Opiskelutavoitteet", goalsUiValue(getFormValue(formData, "field-goals-nettilukioov")));
       }
       if (StringUtils.isNotBlank(getFormValue(formData, "field-previous-foreign-studies"))) {
         fields.put("Aiemmat opinnot", getFormValue(formData, "field-previous-foreign-studies"));
@@ -356,6 +471,9 @@ public class ViewApplicationViewController extends PyramusViewController {
       }
       if (StringUtils.isNotBlank(getFormValue(formData, "field-info-nettilukio"))) {
         fields.put("Taustatiedot ohjaajalle", getFormValue(formData, "field-info-nettilukio"));
+      }
+      if (StringUtils.isNotBlank(getFormValue(formData, "field-info-nettilukioov"))) {
+        fields.put("Taustatiedot ohjaajalle", getFormValue(formData, "field-info-nettilukioov"));
       }
       if (StringUtils.isNotBlank(getFormValue(formData, "field-lodging"))) {
         fields.put("Asunto kampukselta", simpleBooleanUiValue(getFormValue(formData, "field-lodging")));
@@ -462,20 +580,16 @@ public class ViewApplicationViewController extends PyramusViewController {
         String name = person.getDefaultUser() == null ? "???" : person.getDefaultUser().getFullName();
         String conflict = String.format("Hakija löytyy jo Pyramuksesta henkilötunnuksen perusteella: <a href=\"%s\" target=\"_blank\">%s</a>", url, name);
         
-        // Check if existing person is actually a staff member
+        // Check if existing person is actually a staff member or a guardian
         
         if (person.getDefaultUser() != null) {
-          StaffMemberDAO staffMemberDAO = DAOFactory.getInstance().getStaffMemberDAO();
-          StaffMember staffMember = staffMemberDAO.findById(person.getDefaultUser().getId());
-          if (staffMember != null) {
-            conflict += "<br/><b>Huom!</b> Hakija on henkilökunnan jäsen";
+          User user = userDAO.findById(person.getDefaultUser().getId());
+          if (user instanceof StaffMember) {
+            conflict += " ja on henkilökunnan jäsen (sisäänheitto ei onnistu)";
           }
-        }
-        
-        // Check if SSNs match
-        
-        if (!StringUtils.equals(person.getSocialSecurityNumber(), ssn)) {
-          conflict += "<br/><b>Huom!</b> Hakemuksen ja olemassa olevan henkilön henkilötunnus eivät täsmää";
+          else if (user instanceof StudentParent) {
+            conflict += " ja on jonkin toisen opiskelijan huoltaja (sisäänheitto ei onnistu)";
+          }
         }
 
         conflicts.add(conflict);
@@ -488,7 +602,7 @@ public class ViewApplicationViewController extends PyramusViewController {
     if (!StringUtils.isBlank(emailAddress)) {
       List<Email> emails = emailDAO.listByAddressLowercase(emailAddress);
       for (Email email : emails) {
-        if (email.getContactType() == null || Boolean.FALSE.equals(email.getContactType().getNonUnique())) {
+        if (email.getContactInfo() == null || email.getContactInfo().hasUniqueEmails()) {
           User user = userDAO.findByContactInfo(email.getContactInfo());
           if (user != null && !Boolean.TRUE.equals(user.getArchived())) {
             Person person = user.getPerson();
@@ -498,20 +612,25 @@ public class ViewApplicationViewController extends PyramusViewController {
               String name = person.getDefaultUser() == null ? "???" : person.getDefaultUser().getFullName();
               String conflict = String.format("Hakija löytyy jo Pyramuksesta sähköpostiosoitteen perusteella: <a href=\"%s\" target=\"_blank\">%s</a>", url, name);
 
-              // Check if existing person is actually a staff member
+              // Check if existing person is actually a staff member or a guardian
               
+              boolean coreReasonFound = false;
               if (person.getDefaultUser() != null) {
-                StaffMemberDAO staffMemberDAO = DAOFactory.getInstance().getStaffMemberDAO();
-                StaffMember staffMember = staffMemberDAO.findById(person.getDefaultUser().getId());
-                if (staffMember != null) {
-                  conflict += "<br/><b>Huom!</b> Hakija on henkilökunnan jäsen";
+                user = userDAO.findById(person.getDefaultUser().getId());
+                if (user instanceof StaffMember) {
+                  conflict += " ja on henkilökunnan jäsen (sisäänheitto samalla sähköpostiosoitteella ei onnistu)";
+                  coreReasonFound = true;
+                }
+                else if (user instanceof StudentParent) {
+                  conflict += " ja on jonkin toisen opiskelijan huoltaja (sisäänheitto samalla sähköpostiosoitteella ei onnistu)";
+                  coreReasonFound = true;
                 }
               }
               
               // Check if SSNs match
               
-              if (!StringUtils.equals(person.getSocialSecurityNumber(), ssn)) {
-                conflict += "<br/><b>Huom!</b> Hakemuksen ja olemassa olevan käyttäjän henkilötunnus eivät täsmää";
+              if (!coreReasonFound && !StringUtils.equals(person.getSocialSecurityNumber(), ssn)) {
+                conflict += " mutta henkilötunnukset eivät täsmää (sisäänheitto ei onnistu)";
               }
               
               conflicts.add(conflict);
@@ -524,20 +643,14 @@ public class ViewApplicationViewController extends PyramusViewController {
     // Internetix checks
     
     if (ApplicationUtils.isInternetixLine(application.getLine())) {
-
       // #1487: Jos aineopiskelijaksi hakeva opiskelee sopimusoppilaitoksessa, käsitellään manuaalisesti
       if (ApplicationUtils.isContractSchool(formData)) {
         conflicts.add("Hakija opiskelee sopimusoppilaitoksessa");
       }
-      // #1487: Jos hetun loppuosa puuttuu tai on XXX, käsitellään manuaalisesti
-      String ssnSuffix = ApplicationUtils.getSsnSuffix(formData); 
-      if (StringUtils.isEmpty(ssnSuffix)) {
-        conflicts.add("Hakijan henkilötunnuksen loppuosa puuttuu");
+      if (StringUtils.isEmpty(ssn)) {
+        conflicts.add("Hakijalla ei ole suomalaista henkilötunnusta");
       }
-      if (StringUtils.equalsIgnoreCase("XXXX", ssnSuffix)) {
-        conflicts.add("Hakijan henkilötunnuksen loppuosa on XXXX");
-      }
-      if (ApplicationUtils.isUnderage(application)) {
+      if (ApplicationUtils.isUnderage(formData)) {
         conflicts.add("Hakija on alaikäinen");
       }
     }
@@ -548,6 +661,16 @@ public class ViewApplicationViewController extends PyramusViewController {
     List<ApplicationEmailVerification> verifications = verificationDAO.listUnverifiedByApplication(application);
     if (!verifications.isEmpty()) {
       conflicts.add("Hakemuksessa on vahvistamattomia sähköpostiosoitteita");
+    }
+    
+    // Outside EU/ETA
+    
+    String line = application.getLine();
+    if (StringUtils.equalsAny(line, ApplicationUtils.LINE_AINEOPISKELU, ApplicationUtils.LINE_NETTILUKIO, ApplicationUtils.LINE_AIKUISLUKIO)) {
+      String nationality = ApplicationUtils.nationalityUiValue(getFormValue(formData, "field-nationality"));
+      if (ApplicationUtils.isOutsideEUandETA(nationality)) {
+        conflicts.add("Hakija on EU- ja ETA-alueen ulkopuolisesta maasta");
+      }
     }
     
     return conflicts;

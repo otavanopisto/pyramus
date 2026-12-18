@@ -236,7 +236,9 @@ public class Application implements ArchivableEntity {
   @Lob
   @NotNull
   @Basic(optional = false)
-  @FullTextField
+  // Not analyzed or tokenized because we need to run exact substring searches against this value :|
+  // TODO EE11 is KeywordField ok here or should this be @FullTextField - the comment implies it's supposed to be keyword
+  @KeywordField
   private String formData;
   
   @Column

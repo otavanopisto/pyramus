@@ -1,12 +1,16 @@
 package fi.otavanopisto.pyramus.views.system;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.StringWriter;
+import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import jakarta.servlet.http.Part;
 import javax.xml.parsers.DocumentBuilder;
@@ -14,10 +18,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.transform.TransformerException;
 
-import net.sf.json.JSONArray;
-import net.sf.json.JSONObject;
-
-import org.apache.commons.lang.StringUtils;
 import org.apache.xpath.XPathAPI;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -41,12 +41,15 @@ import fi.otavanopisto.pyramus.domainmodel.reports.Report;
 import fi.otavanopisto.pyramus.domainmodel.reports.ReportCategory;
 import fi.otavanopisto.pyramus.domainmodel.reports.ReportContext;
 import fi.otavanopisto.pyramus.domainmodel.reports.ReportContextType;
+import fi.otavanopisto.pyramus.domainmodel.reports.ReportFileFormat;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
 import fi.otavanopisto.pyramus.framework.PyramusFormViewController;
 import fi.otavanopisto.pyramus.framework.UserRole;
+import fi.otavanopisto.pyramus.reports.ReportLanguage;
 import fi.otavanopisto.pyramus.util.StringAttributeComparator;
+import net.sf.json.JSONArray;
+import net.sf.json.JSONObject;
 
-@SuppressWarnings("deprecation")
 public class ImportReportViewController extends PyramusFormViewController {
 
   @Override
@@ -64,6 +67,11 @@ public class ImportReportViewController extends PyramusFormViewController {
       contextTypes.add(contextType.toString());
       contextTypesJSON.add(contextType.toString());
     }
+    
+    JSONArray reportLanguagesJSON = new JSONArray();
+    for (ReportLanguage reportLanguage : ReportLanguage.values()) {
+      reportLanguagesJSON.add(reportLanguage.toString());
+    }
 
     JSONArray reportsJSON = new JSONArray();
     for (Report report : reports) {
@@ -76,9 +84,15 @@ public class ImportReportViewController extends PyramusFormViewController {
         rCtxs.add(ctx.getContext().toString());
       }
 
+      JSONArray langs = new JSONArray();
+      for (ReportLanguage reportLanguage : report.getLanguages()) {
+        langs.add(reportLanguage.toString());
+      }
+      
       rObj.put("id", report.getId().toString());
       rObj.put("name", report.getName());
       rObj.put("category", report.getCategory() != null ? report.getCategory().getId() : "");
+      rObj.put("langs", langs);
       rObj.put("contexts", rCtxs);
       
       reportsJSON.add(rObj);
@@ -99,9 +113,11 @@ public class ImportReportViewController extends PyramusFormViewController {
     
     setJsDataVariable(requestContext, "reports", reportsJSON.toString());
     setJsDataVariable(requestContext, "contextTypes", contextTypesJSON.toString());
+    setJsDataVariable(requestContext, "languages", reportLanguagesJSON.toString());
     
     requestContext.getRequest().setAttribute("reports", reports);
     requestContext.getRequest().setAttribute("reportCategories", categories);
+    requestContext.getRequest().setAttribute("reportLanguages", ReportLanguage.values());
     requestContext.getRequest().setAttribute("contextTypes", contextTypes);
     requestContext.setIncludeJSP("/templates/system/importreport.jsp");
   }
@@ -115,110 +131,64 @@ public class ImportReportViewController extends PyramusFormViewController {
     Long existingReportId = requestContext.getLong("report");
     String name = requestContext.getString("name");
     Part file = requestContext.getFile("file");
+    String fileName = file.getSubmittedFileName();
     Long categoryId = requestContext.getLong("category");
 
+    Set<ReportLanguage> reportLanguages = new HashSet<>();
+    for (ReportLanguage lang : ReportLanguage.values()) {
+      if (Boolean.TRUE.equals(requestContext.getBoolean(String.format("lang.%s", lang.toString())))) {
+        reportLanguages.add(lang);
+      }
+    }
+    
     try {
-      ByteArrayOutputStream dataStream = null;
+      String reportData = null;
+      ReportFileFormat reportFormat = null;
       if (file.getSize() > 0) {
-        DocumentBuilder db = documentBuilderFactory.newDocumentBuilder();
-        Document reportDocument = db.parse(new InputSource(new InputStreamReader(file.getInputStream(), "UTF-8")));
-        NodeList hibernateDataSources = XPathAPI.selectNodeList(reportDocument.getDocumentElement(),
-            "data-sources/oda-data-source[@extensionID='org.jboss.tools.birt.oda']");
-        for (int i = 0, l = hibernateDataSources.getLength(); i < l; i++) {
-          Element dataSourceElement = (Element) hibernateDataSources.item(i);
-          Node configurationProperyNode = XPathAPI.selectSingleNode(dataSourceElement, "property[@name='configuration']");
-          if (configurationProperyNode != null)
-            dataSourceElement.removeChild(configurationProperyNode);
-  
-          Element jndiNameElement = (Element) XPathAPI.selectSingleNode(dataSourceElement, "property[@name='jndiName']");
-          if (jndiNameElement == null) {
-            jndiNameElement = reportDocument.createElement("property");
-            jndiNameElement.setAttribute("name", "jndiName");
-            dataSourceElement.appendChild(jndiNameElement);
-          }
-  
-          jndiNameElement.setTextContent("pyramusSessionFactory");
+        if (fileName.endsWith(".rptdesign")) {
+          reportData = handleRptdesign(file);
+          reportFormat = ReportFileFormat.RPTDESIGN;
         }
-  
-        reportDocument.getDocumentElement().getAttributeNode("version").setTextContent("3.2.20");
-  
-        NodeList jdbcDataSources = XPathAPI.selectNodeList(reportDocument.getDocumentElement(),
-            "data-sources/oda-data-source[@extensionID='org.eclipse.birt.report.data.oda.jdbc']");
-        for (int i = 0, l = jdbcDataSources.getLength(); i < l; i++) {
-          Element dataSourceElement = (Element) jdbcDataSources.item(i);
-  
-          Node removeNode = XPathAPI.selectSingleNode(dataSourceElement, "property[@name='odaUser']");
-          if (removeNode != null)
-            dataSourceElement.removeChild(removeNode);
-          removeNode = XPathAPI.selectSingleNode(dataSourceElement, "property[@name='odaURL']");
-          if (removeNode != null)
-            dataSourceElement.removeChild(removeNode);
-          removeNode = XPathAPI.selectSingleNode(dataSourceElement, "encrypted-property[@name='odaPassword']");
-          if (removeNode != null)
-            dataSourceElement.removeChild(removeNode);
-          removeNode = XPathAPI.selectSingleNode(dataSourceElement, "property[@name='odaDriverClass']");
-          if (removeNode != null)
-            dataSourceElement.removeChild(removeNode);
-          removeNode = XPathAPI.selectSingleNode(dataSourceElement, "list-property[@name='privateDriverProperties']");
-          if (removeNode != null)
-            dataSourceElement.removeChild(removeNode);
-          
-          Element jndiNameElement = (Element) XPathAPI.selectSingleNode(dataSourceElement, "property[@name='odaJndiName']");
-          if (jndiNameElement == null) {
-            jndiNameElement = reportDocument.createElement("property");
-            jndiNameElement.setAttribute("name", "odaJndiName");
-            dataSourceElement.appendChild(jndiNameElement);
-          }
-          
-          jndiNameElement.setTextContent("jdbc/pyramus");
-        }
-  
-        dataStream = new ByteArrayOutputStream();
-        
-        try {
-          DOMImplementationRegistry registry = DOMImplementationRegistry.newInstance();    
-          DOMImplementationLS impl = (DOMImplementationLS) registry.getDOMImplementation("XML 3.0 LS 3.0");
-  
-          LSSerializer serializer = impl.createLSSerializer();
-          LSOutput output = impl.createLSOutput();
-  
-          output.setEncoding("UTF-8");
-          output.setByteStream(dataStream);
-          serializer.write(reportDocument, output);
-        } catch (Exception ex) {
-          ex.printStackTrace();
+        else if (fileName.endsWith(".ftl")) {
+          reportData = new String(file.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+          reportFormat = ReportFileFormat.FTL;
         }
       }
       
       User loggedUser = userDAO.findById(requestContext.getLoggedUserId());
       ReportCategory category = categoryId != null ? categoryDAO.findById(categoryId) : null;
-      
+
+      // Default to reloading the import page (this could be more elegant - i.e. keep the form data when the report type is ftl)
+      requestContext.setRedirectURL(requestContext.getReferer(true));
+
       if (existingReportId != null) {
         Report report = reportDAO.findById(existingReportId);
-        if (name == null && dataStream == null) {
+        if (name == null && reportData == null) {
           reportDAO.delete(report);
           requestContext.setRedirectURL(requestContext.getReferer(true));
         }
         else {
-          report = reportDAO.updateCategory(report, category, loggedUser);
+          reportDAO.update(report, name, category, reportLanguages);
+
+          if (reportData != null) {
+            reportDAO.updateData(report, reportData, reportFormat, loggedUser);
+          }
           
-          if (!StringUtils.isBlank(name)) {
-            reportDAO.updateName(report, name, loggedUser);
-          }
-          if (dataStream != null) {
-            reportDAO.updateData(report, dataStream.toString("UTF-8"), loggedUser);
-          }
           handleContexts(requestContext, report);
-          requestContext.setRedirectURL(requestContext.getRequest().getContextPath()
-              + "/reports/viewreport.page?&reportId=" + report.getId());
+          if (report.getFormat() == ReportFileFormat.RPTDESIGN) {
+            requestContext.setRedirectURL(requestContext.getRequest().getContextPath()
+                + "/reports/viewreport.page?&reportId=" + report.getId());
+          }
         }
       }
       else {
-        Report report = reportDAO.create(name, dataStream.toString("UTF-8"), loggedUser);
+        Report report = reportDAO.create(name, reportData, reportFormat, reportLanguages, loggedUser);
         report = reportDAO.updateCategory(report, category, loggedUser);
         handleContexts(requestContext, report);
-        requestContext.setRedirectURL(requestContext.getRequest().getContextPath()
-            + "/reports/viewreport.page?&reportId=" + report.getId());
+        if (report.getFormat() == ReportFileFormat.RPTDESIGN) {
+          requestContext.setRedirectURL(requestContext.getRequest().getContextPath()
+              + "/reports/viewreport.page?&reportId=" + report.getId());
+        }
       }
     }
     catch (IOException e) {
@@ -233,8 +203,90 @@ public class ImportReportViewController extends PyramusFormViewController {
     catch (TransformerException e) {
       throw new SmvcRuntimeException(e);
     }
+    catch (ClassNotFoundException e) {
+      // TODO Auto-generated catch block
+      e.printStackTrace();
+    } catch (InstantiationException e) {
+      // TODO Auto-generated catch block
+      e.printStackTrace();
+    } catch (IllegalAccessException e) {
+      // TODO Auto-generated catch block
+      e.printStackTrace();
+    } catch (ClassCastException e) {
+      // TODO Auto-generated catch block
+      e.printStackTrace();
+    }
   }
 
+  private String handleRptdesign(Part file) throws ParserConfigurationException, UnsupportedEncodingException, SAXException, IOException, TransformerException, ClassNotFoundException, InstantiationException, IllegalAccessException, ClassCastException {
+    DocumentBuilder db = documentBuilderFactory.newDocumentBuilder();
+    Document reportDocument = db.parse(new InputSource(new InputStreamReader(file.getInputStream(), "UTF-8")));
+    NodeList hibernateDataSources = XPathAPI.selectNodeList(reportDocument.getDocumentElement(),
+        "data-sources/oda-data-source[@extensionID='org.jboss.tools.birt.oda']");
+    for (int i = 0, l = hibernateDataSources.getLength(); i < l; i++) {
+      Element dataSourceElement = (Element) hibernateDataSources.item(i);
+      Node configurationProperyNode = XPathAPI.selectSingleNode(dataSourceElement, "property[@name='configuration']");
+      if (configurationProperyNode != null)
+        dataSourceElement.removeChild(configurationProperyNode);
+
+      Element jndiNameElement = (Element) XPathAPI.selectSingleNode(dataSourceElement, "property[@name='jndiName']");
+      if (jndiNameElement == null) {
+        jndiNameElement = reportDocument.createElement("property");
+        jndiNameElement.setAttribute("name", "jndiName");
+        dataSourceElement.appendChild(jndiNameElement);
+      }
+
+      jndiNameElement.setTextContent("pyramusSessionFactory");
+    }
+
+    reportDocument.getDocumentElement().getAttributeNode("version").setTextContent("3.2.20");
+
+    NodeList jdbcDataSources = XPathAPI.selectNodeList(reportDocument.getDocumentElement(),
+        "data-sources/oda-data-source[@extensionID='org.eclipse.birt.report.data.oda.jdbc']");
+    for (int i = 0, l = jdbcDataSources.getLength(); i < l; i++) {
+      Element dataSourceElement = (Element) jdbcDataSources.item(i);
+
+      Node removeNode = XPathAPI.selectSingleNode(dataSourceElement, "property[@name='odaUser']");
+      if (removeNode != null)
+        dataSourceElement.removeChild(removeNode);
+      removeNode = XPathAPI.selectSingleNode(dataSourceElement, "property[@name='odaURL']");
+      if (removeNode != null)
+        dataSourceElement.removeChild(removeNode);
+      removeNode = XPathAPI.selectSingleNode(dataSourceElement, "encrypted-property[@name='odaPassword']");
+      if (removeNode != null)
+        dataSourceElement.removeChild(removeNode);
+      removeNode = XPathAPI.selectSingleNode(dataSourceElement, "property[@name='odaDriverClass']");
+      if (removeNode != null)
+        dataSourceElement.removeChild(removeNode);
+      removeNode = XPathAPI.selectSingleNode(dataSourceElement, "list-property[@name='privateDriverProperties']");
+      if (removeNode != null)
+        dataSourceElement.removeChild(removeNode);
+      
+      Element jndiNameElement = (Element) XPathAPI.selectSingleNode(dataSourceElement, "property[@name='odaJndiName']");
+      if (jndiNameElement == null) {
+        jndiNameElement = reportDocument.createElement("property");
+        jndiNameElement.setAttribute("name", "odaJndiName");
+        dataSourceElement.appendChild(jndiNameElement);
+      }
+      
+      jndiNameElement.setTextContent("jdbc/pyramus");
+    }
+
+    StringWriter stringWriter = new StringWriter();
+    
+    DOMImplementationRegistry registry = DOMImplementationRegistry.newInstance();    
+    DOMImplementationLS impl = (DOMImplementationLS) registry.getDOMImplementation("XML 3.0 LS 3.0");
+
+    LSSerializer serializer = impl.createLSSerializer();
+    LSOutput output = impl.createLSOutput();
+
+    output.setEncoding("UTF-8");
+    output.setCharacterStream(stringWriter);
+    serializer.write(reportDocument, output);
+    
+    return stringWriter.toString();
+  }
+  
   private void handleContexts(PageRequestContext requestContext, Report report) {
     ReportContextDAO reportContextDAO = DAOFactory.getInstance().getReportContextDAO();
     for (ReportContextType contextType : ReportContextType.values()) {

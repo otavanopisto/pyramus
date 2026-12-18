@@ -1,6 +1,9 @@
 package fi.otavanopisto.pyramus.dao.clientapplications;
 
+import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
@@ -11,13 +14,13 @@ import jakarta.persistence.criteria.Root;
 import fi.otavanopisto.pyramus.dao.PyramusEntityDAO;
 import fi.otavanopisto.pyramus.domainmodel.clientapplications.ClientApplication;
 import fi.otavanopisto.pyramus.domainmodel.clientapplications.ClientApplicationAuthorizationCode;
-import fi.otavanopisto.pyramus.domainmodel.users.User;
 import fi.otavanopisto.pyramus.domainmodel.clientapplications.ClientApplicationAuthorizationCode_;
+import fi.otavanopisto.pyramus.domainmodel.users.User;
 
 @Stateless
 public class ClientApplicationAuthorizationCodeDAO extends PyramusEntityDAO<ClientApplicationAuthorizationCode> {
 
-  public ClientApplicationAuthorizationCode create(User user, ClientApplication clientApplication, String authorizationCode, String redirectUrl) {
+  public ClientApplicationAuthorizationCode create(User user, ClientApplication clientApplication, String authorizationCode, String redirectUrl, Set<String> selectedScopes) {
     EntityManager entityManager = getEntityManager();
 
     ClientApplicationAuthorizationCode clientApplicationAuthorizationCode = new ClientApplicationAuthorizationCode();
@@ -25,7 +28,12 @@ public class ClientApplicationAuthorizationCodeDAO extends PyramusEntityDAO<Clie
     clientApplicationAuthorizationCode.setClientApplication(clientApplication);
     clientApplicationAuthorizationCode.setAuthorizationCode(authorizationCode);
     clientApplicationAuthorizationCode.setRedirectUrl(redirectUrl);
+    clientApplicationAuthorizationCode.setIssuedAt(Instant.now());
     
+    Set<String> scopes = new HashSet<>();
+    scopes.addAll(selectedScopes);
+    clientApplicationAuthorizationCode.setSelectedScopes(scopes);
+
     entityManager.persist(clientApplicationAuthorizationCode);
     return clientApplicationAuthorizationCode;
   }
@@ -58,6 +66,20 @@ public class ClientApplicationAuthorizationCodeDAO extends PyramusEntityDAO<Clie
     return entityManager.createQuery(criteria).getResultList();
   }
   
+  public List<ClientApplicationAuthorizationCode> listExpired(Instant threshold) {
+    EntityManager entityManager = getEntityManager(); 
+    
+    CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
+    CriteriaQuery<ClientApplicationAuthorizationCode> criteria = criteriaBuilder.createQuery(ClientApplicationAuthorizationCode.class);
+    Root<ClientApplicationAuthorizationCode> root = criteria.from(ClientApplicationAuthorizationCode.class);
+    criteria.select(root);
+    criteria.where(
+        criteriaBuilder.lessThan(root.get(ClientApplicationAuthorizationCode_.issuedAt), threshold)
+    );
+    
+    return entityManager.createQuery(criteria).getResultList();
+  }
+  
   public ClientApplicationAuthorizationCode findByClientApplicationAndAuthorizationCode(String authorizationCode, ClientApplication clientApplication){
     EntityManager entityManager = getEntityManager(); 
     
@@ -75,7 +97,7 @@ public class ClientApplicationAuthorizationCodeDAO extends PyramusEntityDAO<Clie
     return getSingleResult(entityManager.createQuery(criteria));
   }
   
-  public void delete(ClientApplicationAuthorizationCode clientApplicationAuthorizationCode){
+  public void delete(ClientApplicationAuthorizationCode clientApplicationAuthorizationCode) {
     super.delete(clientApplicationAuthorizationCode);
   }
 

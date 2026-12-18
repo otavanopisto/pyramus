@@ -1,12 +1,19 @@
 package fi.otavanopisto.pyramus.domainmodel.reports;
 
 import java.util.Date;
+import java.util.Set;
 
 import fi.otavanopisto.pyramus.domainmodel.base.ArchivableEntity;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
+import fi.otavanopisto.pyramus.reports.ReportLanguage;
 import jakarta.persistence.Basic;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -16,12 +23,13 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.TableGenerator;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
+import jakarta.persistence.Transient;
 import jakarta.persistence.Version;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
 @Entity
-public class Report implements ArchivableEntity{
+public class Report implements ArchivableEntity {
 
   public Long getId() {
     return id;
@@ -100,6 +108,27 @@ public class Report implements ArchivableEntity{
     return archived;
   }
 
+  public ReportFileFormat getFormat() {
+    return format;
+  }
+
+  public void setFormat(ReportFileFormat format) {
+    this.format = format;
+  }
+
+  @Transient
+  public boolean hasLanguage(ReportLanguage lang) {
+    return getLanguages() != null && getLanguages().contains(lang);
+  }
+  
+  public Set<ReportLanguage> getLanguages() {
+    return languages;
+  }
+
+  public void setLanguages(Set<ReportLanguage> languages) {
+    this.languages = languages;
+  }
+
   @Id
   @GeneratedValue(strategy=GenerationType.TABLE, generator="Report")  
   @TableGenerator(name="Report", allocationSize=1, table = "hibernate_sequences", pkColumnName = "sequence_name", valueColumnName = "sequence_next_hi_value")
@@ -135,6 +164,17 @@ public class Report implements ArchivableEntity{
   @Temporal (value=TemporalType.TIMESTAMP)
   private Date lastModified;
 
+  @NotNull
+  @Column (nullable = false)
+  @Enumerated (EnumType.STRING)
+  private ReportFileFormat format;
+
+  @ElementCollection(fetch = FetchType.EAGER)
+  @Enumerated (EnumType.STRING)
+  @Column (name = "lang")
+  @CollectionTable (name = "ReportLanguages", joinColumns = @JoinColumn(name = "report"))
+  private Set<ReportLanguage> languages;
+  
   @Version
   @Column(nullable = false)
   private Long version;

@@ -6,8 +6,11 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 import org.hibernate.search.engine.backend.types.ObjectStructure;
 import org.hibernate.search.engine.backend.types.Projectable;
@@ -30,6 +33,7 @@ import fi.otavanopisto.pyramus.domainmodel.students.Sex;
 import fi.otavanopisto.pyramus.domainmodel.students.Student;
 import fi.otavanopisto.pyramus.domainmodel.users.StaffMember;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
+import fi.otavanopisto.pyramus.util.DateUtils;
 import fi.otavanopisto.security.ContextReference;
 import jakarta.persistence.Basic;
 import jakarta.persistence.Column;
@@ -45,6 +49,7 @@ import jakarta.persistence.Lob;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PersistenceException;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.TableGenerator;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
@@ -237,6 +242,15 @@ public class Person implements ContextReference {
     return null;
   }
   
+  /**
+   * @return the date when the Person is considered full age. Returns null if the birthday field is null.
+   */
+  @Transient
+  public LocalDate getFullAgeDate() {
+    LocalDate bday = DateUtils.toLocalDate(getBirthday());
+    return bday != null ? bday.plusYears(18) : null;
+  }
+  
   @Transient
   @KeywordField (projectable = Projectable.NO, sortable = Sortable.YES)
   @IndexingDependency(derivedFrom = @ObjectPath({ @PropertyValue(propertyName = "users") }))
@@ -348,6 +362,43 @@ public class Person implements ContextReference {
     this.defaultUser = defaultUser;
   }
 
+  /**
+   * Returns all email addresses from the users' 
+   * contact info and additional contact infos.
+   * 
+   * Used for indexing purposes and reworked in ee10 branch.
+   * 
+   * @param student
+   * @return
+   */
+  @Transient
+  private Set<String> getAllEmails(Student student) {
+    Set<String> result = new HashSet<>();
+    if (student != null) {
+      if (student.getContactInfo() != null) {
+        student.getContactInfo().getEmails().forEach(email -> result.add(email.getAddress()));
+      }
+      
+      if (student.getAdditionalContactInfos() != null) {
+        for (UserAdditionalContactInfo additionalContactInfo : student.getAdditionalContactInfos()) {
+          additionalContactInfo.getEmails().forEach(email -> result.add(email.getAddress()));
+        }
+      }
+    }
+    return result;
+  }
+
+  public String getRefId() {
+    return refId;
+  }
+
+  @PrePersist
+  protected void onCreate() {
+    if (this.refId == null) {
+      this.refId = UUID.randomUUID().toString().replace("-", "");
+    }
+  }
+  
   @Id
   @GeneratedValue(strategy = GenerationType.TABLE, generator = "Person")
   @TableGenerator(name = "Person", allocationSize=1, table = "hibernate_sequences", pkColumnName = "sequence_name", valueColumnName = "sequence_next_hi_value")
@@ -357,6 +408,10 @@ public class Person implements ContextReference {
   @Version
   @Column(nullable = false)
   private Long version;
+
+  @Column(length = 32, unique = true, nullable = false, updatable = false)
+  @KeywordField
+  private String refId;
   
   @Column
   @Temporal(value = TemporalType.DATE)

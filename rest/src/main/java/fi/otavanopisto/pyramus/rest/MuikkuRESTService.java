@@ -1,12 +1,16 @@
 package fi.otavanopisto.pyramus.rest;
 
+import java.io.InputStream;
 import java.security.SecureRandom;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -37,38 +41,40 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
 
 import org.apache.commons.codec.digest.DigestUtils;
-import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.EnumUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
 import org.apache.commons.lang3.time.DateUtils;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import fi.otavanopisto.pyramus.PyramusConsts;
 import fi.otavanopisto.pyramus.dao.DAOFactory;
-import fi.otavanopisto.pyramus.dao.base.DefaultsDAO;
 import fi.otavanopisto.pyramus.dao.base.EmailDAO;
 import fi.otavanopisto.pyramus.dao.base.StudyProgrammeDAO;
+import fi.otavanopisto.pyramus.dao.courses.CourseDAO;
 import fi.otavanopisto.pyramus.dao.courses.CourseStudentDAO;
 import fi.otavanopisto.pyramus.dao.grading.CourseAssessmentDAO;
-import fi.otavanopisto.pyramus.dao.grading.CreditLinkDAO;
+import fi.otavanopisto.pyramus.dao.grading.CourseAssessmentRequestDAO;
 import fi.otavanopisto.pyramus.dao.grading.TransferCreditDAO;
 import fi.otavanopisto.pyramus.dao.users.InternalAuthDAO;
 import fi.otavanopisto.pyramus.dao.users.PasswordResetRequestDAO;
 import fi.otavanopisto.pyramus.dao.users.UserIdentificationDAO;
+import fi.otavanopisto.pyramus.dao.users.UserVariableDAO;
+import fi.otavanopisto.pyramus.domainmodel.base.CourseBase;
+import fi.otavanopisto.pyramus.domainmodel.base.CourseEducationSubtype;
+import fi.otavanopisto.pyramus.domainmodel.base.CourseEducationType;
 import fi.otavanopisto.pyramus.domainmodel.base.CourseModule;
 import fi.otavanopisto.pyramus.domainmodel.base.CourseOptionality;
 import fi.otavanopisto.pyramus.domainmodel.base.Curriculum;
-import fi.otavanopisto.pyramus.domainmodel.base.Defaults;
 import fi.otavanopisto.pyramus.domainmodel.base.Email;
 import fi.otavanopisto.pyramus.domainmodel.base.Person;
 import fi.otavanopisto.pyramus.domainmodel.base.StudyProgramme;
-import fi.otavanopisto.pyramus.domainmodel.base.Subject;
 import fi.otavanopisto.pyramus.domainmodel.clientapplications.ClientApplication;
 import fi.otavanopisto.pyramus.domainmodel.courses.Course;
 import fi.otavanopisto.pyramus.domainmodel.courses.CourseStudent;
 import fi.otavanopisto.pyramus.domainmodel.grading.CourseAssessment;
-import fi.otavanopisto.pyramus.domainmodel.grading.Credit;
-import fi.otavanopisto.pyramus.domainmodel.grading.CreditLink;
-import fi.otavanopisto.pyramus.domainmodel.grading.CreditType;
+import fi.otavanopisto.pyramus.domainmodel.grading.CourseAssessmentRequest;
 import fi.otavanopisto.pyramus.domainmodel.grading.TransferCredit;
 import fi.otavanopisto.pyramus.domainmodel.students.Sex;
 import fi.otavanopisto.pyramus.domainmodel.students.Student;
@@ -81,10 +87,15 @@ import fi.otavanopisto.pyramus.domainmodel.users.Role;
 import fi.otavanopisto.pyramus.domainmodel.users.StaffMember;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
 import fi.otavanopisto.pyramus.domainmodel.users.UserIdentification;
+import fi.otavanopisto.pyramus.domainmodel.users.UserVariable;
 import fi.otavanopisto.pyramus.framework.UserEmailInUseException;
 import fi.otavanopisto.pyramus.framework.UserUtils;
+import fi.otavanopisto.pyramus.hops.HopsController;
+import fi.otavanopisto.pyramus.hops.HopsCourseMatrix;
+import fi.otavanopisto.pyramus.hops.Mandatority;
 import fi.otavanopisto.pyramus.plugin.auth.AuthenticationProviderVault;
 import fi.otavanopisto.pyramus.plugin.auth.InternalAuthenticationProvider;
+import fi.otavanopisto.pyramus.rest.annotation.AuthScope;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit.Handling;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit.Style;
@@ -98,7 +109,8 @@ import fi.otavanopisto.pyramus.rest.controller.permissions.MuikkuPermissions;
 import fi.otavanopisto.pyramus.rest.controller.permissions.StudentPermissions;
 import fi.otavanopisto.pyramus.rest.controller.permissions.UserPermissions;
 import fi.otavanopisto.pyramus.rest.model.hops.StudyActivityItemRestModel;
-import fi.otavanopisto.pyramus.rest.model.hops.StudyActivityItemStatus;
+import fi.otavanopisto.pyramus.rest.model.hops.StudyActivityItemState;
+import fi.otavanopisto.pyramus.rest.model.hops.StudyActivityRestModel;
 import fi.otavanopisto.pyramus.rest.model.muikku.CredentialResetPayload;
 import fi.otavanopisto.pyramus.rest.model.muikku.StaffMemberPayload;
 import fi.otavanopisto.pyramus.rest.model.muikku.StudentGroupMembersPayload;
@@ -107,12 +119,14 @@ import fi.otavanopisto.pyramus.rest.model.muikku.StudentPayload;
 import fi.otavanopisto.pyramus.rest.security.RESTSecurity;
 import fi.otavanopisto.pyramus.security.impl.SessionController;
 import fi.otavanopisto.pyramus.security.impl.permissions.OrganizationPermissions;
+import fi.otavanopisto.pyramus.util.StringUtils;
 
 @Path("/muikku")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Stateful
 @RequestScoped
+@AuthScope(AuthScope.LEGACY)
 public class MuikkuRESTService {
 
   @Inject
@@ -135,6 +149,9 @@ public class MuikkuRESTService {
 
   @Inject
   private StudentController studentController;
+  
+  @Inject
+  private HopsController hopsController;
 
   @Inject
   private StudentGroupController studentGroupController;
@@ -161,15 +178,21 @@ public class MuikkuRESTService {
   private CourseAssessmentDAO courseAssessmentDAO;
 
   @Inject
-  private CourseStudentDAO courseStudentDAO;
+  private CourseAssessmentRequestDAO courseAssessmentRequestDAO;
   
   @Inject
-  private CreditLinkDAO creditLinkDAO;
+  private CourseDAO courseDAO;
+
+  @Inject
+  private CourseStudentDAO courseStudentDAO;
+
+  @Inject
+  private UserVariableDAO userVariableDAO;
   
-  @Path("/students/{ID:[0-9]*}/studyActivity")
+  @Path("/students/{ID:[0-9]*}/courseMatrix")
   @GET
   @RESTPermit(handling = Handling.INLINE)
-  public Response getStudentStudyActivity(@PathParam("ID") Long id) {
+  public Response getCourseMatrix(@PathParam("ID") Long id, @QueryParam("educationTypeCode") String educationTypeCode) {
     
     // Access check
     
@@ -177,7 +200,7 @@ public class MuikkuRESTService {
     if (student == null || student.getArchived()) {
       return Response.status(Status.NOT_FOUND).build();
     }
-    if (!restSecurity.hasPermission(new String[] { StudentPermissions.GET_STUDENT_COURSEACTIVITY, UserPermissions.USER_OWNER, UserPermissions.STUDENT_PARENT }, student, Style.OR)) {
+    if (!restSecurity.hasPermission(new String[] { StudentPermissions.GET_STUDENT_COURSEMATRIX, UserPermissions.USER_OWNER, UserPermissions.STUDENT_PARENT }, student, Style.OR)) {
       return Response.status(Status.FORBIDDEN).build();
     }
     if (!sessionController.hasEnvironmentPermission(OrganizationPermissions.ACCESS_ALL_ORGANIZATIONS)) {
@@ -185,130 +208,386 @@ public class MuikkuRESTService {
         return Response.status(Status.FORBIDDEN).build();
       }
     }
+    String eduTypeCode = StringUtils.isBlank(educationTypeCode) ? student.getEducationTypeCode() : educationTypeCode;
     
-    Map<String, StudyActivityItemRestModel> items = new HashMap<>();
+    // Adjust student based on requested education type code
     
-    // Transfer credits
-
-    List<TransferCredit> transferCredits = transferCreditDAO.listByStudent(student);
-    transferCredits.sort(Comparator.comparing(TransferCredit::getDate).reversed());
-    for (TransferCredit transferCredit : transferCredits) {
-      String key = getActivityItemKey(transferCredit.getSubject(), transferCredit.getCourseNumber());
-      StudyActivityItemRestModel item = getTransferCreditActivityItem(transferCredit);
-      if (!items.containsKey(key) || items.get(key).getDate().getTime() < item.getDate().getTime()) {
-        items.put(key, item);
-      }
+    student = adjustStudent(student, eduTypeCode);
+    if (student == null) {
+      return Response.status(Status.NOT_FOUND).build();
     }
     
-    // Course assessments
+    // Serve the request
     
-    List<CourseAssessment> courseAssessments = courseAssessmentDAO.listByStudent(student);
-    courseAssessments.sort(Comparator.comparing(CourseAssessment::getDate).reversed());
-    for (CourseAssessment courseAssessment : courseAssessments) {
+    return Response.ok().entity(hopsController.getCourseMatrix(student)).build();
+  }
+  
+  @Path("/students/{ID:[0-9]*}/studyActivity")
+  @GET
+  @RESTPermit(handling = Handling.INLINE)
+  public Response getStudentStudyActivity(@PathParam("ID") Long id, @QueryParam("courseId") Long courseId, @QueryParam("educationTypeCode") String educationTypeCode) {
+    
+    // Access check
+    
+    Student initialStudent = studentController.findStudentById(id);
+    if (initialStudent == null || initialStudent.getArchived()) {
+      return Response.status(Status.NOT_FOUND).build();
+    }
+    if (!restSecurity.hasPermission(new String[] { StudentPermissions.GET_STUDENT_COURSEACTIVITY, UserPermissions.USER_OWNER, UserPermissions.STUDENT_PARENT }, initialStudent, Style.OR)) {
+      return Response.status(Status.FORBIDDEN).build();
+    }
+    if (!sessionController.hasEnvironmentPermission(OrganizationPermissions.ACCESS_ALL_ORGANIZATIONS)) {
+      if (!UserUtils.isMemberOf(sessionController.getUser(), initialStudent.getOrganization())) {
+        return Response.status(Status.FORBIDDEN).build();
+      }
+    }
+    String eduTypeCode = StringUtils.isBlank(educationTypeCode) ? initialStudent.getEducationTypeCode() : educationTypeCode;
+    
+    // Adjust student based on requested education type code
+    
+    Student baseStudent = adjustStudent(initialStudent, eduTypeCode);
+    if (baseStudent == null) {
+      return Response.status(Status.NOT_FOUND).build();
+    }
+    
+    StudyActivityRestModel activity = new StudyActivityRestModel();
+    List<StudyActivityItemRestModel> items = new ArrayList<>();
+    Map<String, StudyActivityItemRestModel> itemCache = new HashMap<>();
+    
+    // Kaikki saman koulutusasteen välilehdet, jotka käsitellään vanhimmasta uusimpaan
+    // Huom! Tämän vuoksi emme ole kiinnostuneet siirtosuorituksista lainkaan
+    // Huom! Jos kysytään vain yhden kurssin tietoja, käytä vain pohjana olevaa opiskelijaa
+    
+    List<Student> students = new ArrayList<>();
+    if (courseId == null) {
+      students = studentController.listStudentsByPerson(baseStudent.getPerson());
+      students.removeIf(s -> !StringUtils.equals(s.getEducationTypeCode(), eduTypeCode));
+      students.sort(Comparator.comparing(Student::getId));
+    }
+    else {
+      students = Arrays.asList(baseStudent);
+    }
 
-      // #1640: Course must not have OPS or has to match student's OPS 
-      
-      Set<Curriculum> curriculums = courseAssessment.getCourseStudent().getCourse().getCurriculums();
-      boolean eligible = student.getCurriculum() == null || curriculums.isEmpty();
-      if (!eligible) {
-        eligible = curriculums.stream().filter(c -> c.getId().equals(student.getCurriculum().getId())).findFirst().orElse(null) != null;
+    // Virallinen OPS, josta voidaan päätellä valinnaisten hyväksilukujen tarkempi valinnaisuus
+    
+    HopsCourseMatrix courseMatrix = null;
+    try {
+      ObjectMapper mapper = new ObjectMapper();
+      if (StringUtils.equals(eduTypeCode, PyramusConsts.EDUCATION_TYPE_LUKIO)) {
+        InputStream json = HopsController.class.getClassLoader().getResourceAsStream("fi/otavanopisto/pyramus/tor/curriculum_2021.json");
+        courseMatrix = mapper.readValue(json, HopsCourseMatrix.class);
+      }
+      else if (StringUtils.equals(eduTypeCode, PyramusConsts.EDUCATION_TYPE_PK)) {
+        InputStream json = HopsController.class.getClassLoader().getResourceAsStream("fi/otavanopisto/pyramus/tor/curriculum_2018.json");
+        courseMatrix = mapper.readValue(json, HopsCourseMatrix.class);
+      }
+    }
+    catch (Exception e) {
+      logger.log(Level.SEVERE, "Error parsing OPS", e);
+    }
+    if (courseMatrix == null) {
+      courseMatrix = new HopsCourseMatrix();
+    }
+    
+    // Käydään välilehdet läpi. Matematiikan ainevalinta setvitään pyydetyn opiskelijan perusteella
+    
+    String chosenMath = userVariableDAO.findByUserAndKey(initialStudent, PyramusConsts.USERVARIABLE_SUBJECT_CHOICES_MATEMATIIKKA);
+    if ("".equals(chosenMath)) {
+      chosenMath = null;
+    }
+    
+    for (Student student : students) {
+
+      // Hyväksiluvut (vain pohjana käytettävän opiskelijan OPSia vastaavat)
+
+      if (courseId == null) {
+        List<TransferCredit> transferCredits = transferCreditDAO.listByStudent(student);
+        transferCredits.removeIf(tc -> tc.getCurriculum() != null &&
+            baseStudent.getCurriculum() != null &&
+            !tc.getCurriculum().getId().equals(baseStudent.getCurriculum().getId()));
+        for (TransferCredit transferCredit : transferCredits) {
+
+          // Unohda, jos koskee matematiikkaa, joka ei ole opiskelijan ainevalinta
+          
+          if (chosenMath != null && StringUtils.equalsAny(transferCredit.getSubject().getCode(), "MAA", "MAB") && !StringUtils.equals(transferCredit.getSubject().getCode(), chosenMath)) {
+            continue;
+          }
+          
+          StudyActivityItemRestModel item = getTransferCreditActivityItem(transferCredit, courseMatrix);
+          item.setStudyProgramme(student.getStudyProgramme().getName());
+          items.add(item);
+          itemCache.put(item.getSubject() + item.getCourseNumber(), item);
+        }
+      }
+
+      // Kurssiarvioinnit
+
+      List<CourseAssessment> courseAssessments = courseAssessmentDAO.listByStudent(student);
+      if (courseId != null) {
+        courseAssessments.removeIf(ca -> !ca.getCourseStudent().getCourse().getId().equals(courseId));
+      }
+      for (CourseAssessment courseAssessment : courseAssessments) {
+        
+        // Unohda, jos koskee matematiikkaa, joka ei ole opiskelijan ainevalinta
+        
+        if (chosenMath != null && StringUtils.equalsAny(courseAssessment.getSubject().getCode(), "MAA", "MAB") && !StringUtils.equals(courseAssessment.getSubject().getCode(), chosenMath)) {
+          continue;
+        }
+
+        // #1640: Kurssilla ei saa olla OPSia tai sen pitää vastata pohjana käytettävän opiskelijan OPSia
+
+        Set<Curriculum> curriculums = courseAssessment.getCourseStudent().getCourse().getCurriculums();
+        boolean eligible = baseStudent.getCurriculum() == null || curriculums.isEmpty();
         if (!eligible) {
-          continue;
+          eligible = curriculums.stream().filter(c -> c.getId().equals(baseStudent.getCurriculum().getId())).findFirst().orElse(null) != null;
+          if (!eligible) {
+            continue;
+          }
         }
-      }
 
-      String key = getActivityItemKey(courseAssessment.getSubject(), courseAssessment.getCourseNumber());
-      StudyActivityItemRestModel item = getCourseAssessmentActivityItem(courseAssessment);
-      if (!items.containsKey(key)) {
-        items.put(key, item);
-      }
-      else if (items.get(key).getDate().getTime() < item.getDate().getTime()) {
-        // #1646: Don't override passing grades with non-passing grades
-        if (items.get(key).isPassing() && !item.isPassing()) {
-          continue;
+        // Jos aine + kurssinumero löytyy jo listasta, jätä voimaan korkein arvosana
+        // Huom! Tätä ehtoa ei noudateta, mikäli aineen koulutusaste on eri kuin
+        // pohjana käytettävän opiskelijan, koska tällaiset suoritukset näytetään aina
+
+        boolean raisedGrade = false;
+        StudyActivityItemRestModel existingItem = itemCache.get(courseAssessment.getSubject().getCode() + courseAssessment.getCourseNumber()); 
+        if (courseAssessment.getSubject().getEducationType() == null ||
+            !StringUtils.equals(courseAssessment.getSubject().getEducationType().getCode(), eduTypeCode)) {
+          existingItem = null;
         }
-        items.put(key, item);
-      }
-    }
-    
-    // Linked credits
-    
-    List<CreditLink> creditLinks = creditLinkDAO.listByStudent(student);
-    for (CreditLink creditLink : creditLinks) {
-      Credit credit = creditLink.getCredit();
-      if (credit.getCreditType() == CreditType.CourseAssessment) {
-        CourseAssessment courseAssessment = (CourseAssessment) credit;
-        String key = getActivityItemKey(courseAssessment.getSubject(), courseAssessment.getCourseNumber());
+        if (existingItem != null) {
+          boolean exPass = existingItem.isPassing();
+          boolean pass = courseAssessment.getGrade() == null ? true : courseAssessment.getGrade().getPassingGrade();
+          if (exPass != pass) {
+            if (!exPass) {
+              itemCache.remove(existingItem.getSubject() + existingItem.getCourseNumber());
+              items.remove(existingItem); // aiempi suoritus oli ei-läpäisevä; unohda se
+            }
+            else {
+              continue; // aiempi suoritus oli läpäisevä; unohda tämä
+            }
+          }
+          else {
+            int exGrade = NumberUtils.isCreatable(existingItem.getGrade()) ? Integer.parseInt(existingItem.getGrade()) : 0;
+            int grade = courseAssessment.getGrade() != null && NumberUtils.isCreatable(courseAssessment.getGrade().getName())
+                ? Integer.parseInt(courseAssessment.getGrade().getName())
+                : 0;
+            if (exGrade < grade || (exGrade == grade && isEarlier(existingItem.getGradeDate(), courseAssessment.getDate()))) {
+              itemCache.remove(existingItem.getSubject() + existingItem.getCourseNumber());
+              items.remove(existingItem); // aiemmassa suorituksessa on matalampi arvosana (tai sama mutta se on vanhempi); unohda se
+              raisedGrade = exGrade < grade;
+            }
+            else {
+              continue; //  aiemmassa suorituksessa on korkeampi arvosana (tai sama mutta se on uudempi); unohda tämä
+            }
+          }
+        }
+
         StudyActivityItemRestModel item = getCourseAssessmentActivityItem(courseAssessment);
-        if (!items.containsKey(key)) {
-          items.put(key, item);
-        }
-        else if (items.get(key).getDate().getTime() < item.getDate().getTime()) {
-          // #1646: Don't override passing grades with non-passing grades
-          if (items.get(key).isPassing() && !item.isPassing()) {
-            continue;
-          }
-          items.put(key, item);
-        }
+        item.setRaisedGrade(raisedGrade);
+        item.setStudyProgramme(student.getStudyProgramme().getName());
+        assessmentRequestStateCheck(item, student);
+        items.add(item);
+        itemCache.put(item.getSubject() + item.getCourseNumber(), item);
       }
-      else if (credit.getCreditType() == CreditType.TransferCredit) {
-        TransferCredit transferCredit = (TransferCredit) credit;
-        String key = getActivityItemKey(transferCredit.getSubject(), transferCredit.getCourseNumber());
-        StudyActivityItemRestModel item = getTransferCreditActivityItem(transferCredit);
-        if (!items.containsKey(key)) {
-          items.put(key, item);
-        }
-        else if (items.get(key).getDate().getTime() < item.getDate().getTime()) {
-          // #1646: Don't override passing grades with non-passing grades
-          if (items.get(key).isPassing() && !item.isPassing()) {
-            continue;
-          }
-          items.put(key, item);
-        }
-      }
-    }
-    
-    
-    // Courses
-    
-    List<CourseStudent> courseStudents = courseStudentDAO.listByStudent(student);
-    for (CourseStudent courseStudent : courseStudents) {
-      Course course = courseStudent.getCourse();
 
-      // #1640: Course must not have OPS or has to match student's OPS 
+      // Kurssit, joilla opiskelija on mukana
       
-      Set<Curriculum> curriculums = courseStudent.getCourse().getCurriculums();
-      boolean eligible = student.getCurriculum() == null || curriculums.isEmpty();
-      if (!eligible) {
-        eligible = curriculums.stream().filter(c -> c.getId().equals(student.getCurriculum().getId())).findFirst().orElse(null) != null;
-        if (!eligible) {
+      List<CourseStudent> courseStudents = courseStudentDAO.listByStudent(student);
+      if (courseId != null) {
+        courseStudents.removeIf(cs -> !cs.getCourse().getId().equals(courseId));
+      }
+      for (CourseStudent courseStudent : courseStudents) {
+        
+        // Skippaa keskeytyneet kurssit
+        
+        if (courseStudent.getParticipationType() != null && StringUtils.equals(courseStudent.getParticipationType().getName(), PyramusConsts.PARTICIPATION_CANCELLED)) {
           continue;
         }
-      }
-      
-      /**
-       * Courses get split potentially into multiple ActivityItemKeys if they have
-       * more than one CourseModules.
-       */
-      for (CourseModule courseModule : course.getCourseModules()) {
-        String key = getActivityItemKey(courseModule.getSubject(),  courseModule.getCourseNumber());
-        if (!items.containsKey(key)) {
+        
+        Course course = courseStudent.getCourse();
+
+        // #1640: Kurssilla ei saa olla OPSia tai sen pitää vastata pohjana käytettävän opiskelijan OPSia 
+
+        Set<Curriculum> curriculums = courseStudent.getCourse().getCurriculums();
+        boolean eligible = baseStudent.getCurriculum() == null || curriculums.isEmpty();
+        if (!eligible) {
+          eligible = curriculums.stream().filter(c -> c.getId().equals(baseStudent.getCurriculum().getId())).findFirst().orElse(null) != null;
+          if (!eligible) {
+            continue;
+          }
+        }
+        
+        // Kurssi palastellaan useammaksi merkinnäksi, jos kyseessä on yhdistelmäopintokurssi
+
+        for (CourseModule courseModule : course.getCourseModules()) {
+
+          // Unohda, jos koskee matematiikkaa, joka ei ole opiskelijan ainevalinta
+          
+          if (chosenMath != null && StringUtils.equalsAny(courseModule.getSubject().getCode(), "MAA", "MAB") && !StringUtils.equals(courseModule.getSubject().getCode(), chosenMath)) {
+            continue;
+          }
+
+          // Skippaa meneillään olevat kurssimoduulit, joista on jo arvosana
+          
+          boolean duplicate = false;
+          for (StudyActivityItemRestModel item : items) {
+            if (item.getCourseId() != null && item.getCourseId().equals(course.getId())) {
+              if (StringUtils.equals(courseModule.getSubject().getCode(), item.getSubject())) {
+                if (equals(courseModule.getCourseNumber(), item.getCourseNumber())) {
+                  duplicate = true;
+                  break;
+                }
+              }
+            }
+          }
+          if (duplicate) {
+            continue;
+          }
+          
           StudyActivityItemRestModel item = new StudyActivityItemRestModel();
+          item.setStudyProgramme(student.getStudyProgramme().getName());
           item.setCourseId(course.getId());
           item.setCourseName(course.getName());
+          item.setCourseNameExtension(course.getNameExtension());
+          if (courseModule.getCourse().getCurriculums() != null) {
+            item.setCurriculums(courseModule.getCourse().getCurriculums().stream().map(Curriculum::getName).collect(Collectors.toList()));
+          }
+          if (courseModule.getCourseLength() != null) {
+            item.setLength(courseModule.getCourseLength().getUnits().intValue());
+            item.setLengthSymbol(courseModule.getCourseLength().getUnit().getSymbol());
+          }
+          item.setMandatority(getMandatority(courseModule.getCourse()));
           if (courseModule.getCourseNumber() != null && courseModule.getCourseNumber() > 0) {
             item.setCourseNumber(courseModule.getCourseNumber());
           }
           item.setDate(courseStudent.getEnrolmentTime());
-          item.setStatus(StudyActivityItemStatus.ONGOING);
+          item.setState(StudyActivityItemState.ONGOING);
           item.setSubject(courseModule.getSubject().getCode());
           item.setSubjectName(courseModule.getSubject().getName());
-          items.put(key, item);
+          assessmentRequestStateCheck(item, student);
+          items.add(item);
+          itemCache.put(item.getSubject() + item.getCourseNumber(), item);
         }
       }
     }
+    
+    // Opintopisteiden laskenta; on saatu läpäisevä arvosana ja kurssin tai hyväksiluvun pituus on tiedossa
+    // Suoritettujen kurssien laskenta; yhdistelmäopintokurssit lasketaan useammaksi kuin yhdeksi
+    // Opintopisteiden laskennassa skippaa kurssit, jotka eivät ole opiskelijan ainevalintoja
+    
+    int completedCourses = 0;
+    int mandatoryCourses = 0;
+    int completedCourseCredits = 0;
+    int mandatoryCourseCredits = 0;
+    Set<String> studentChoices = StringUtils.equals(educationTypeCode, PyramusConsts.EDUCATION_TYPE_LUKIO) ? listSubjectChoices(baseStudent) : null;
+    for (StudyActivityItemRestModel item : items) {
+      if (item.getGrade() != null && item.isPassing()) {
+        completedCourses++;
+        if (item.getMandatority() == Mandatority.MANDATORY) {
+          mandatoryCourses++;
+        }
+        if (item.getLength() > 0 && StringUtils.equals(item.getLengthSymbol(), PyramusConsts.TIMEUNIT_OP)) {
+          boolean countCredit = true;
+          if (studentChoices != null) {
+            // Laske opintopisteisiin jos aine ei ole ainevalinta-aine tai on opiskelijan valitsema ainevalinta-aine 
+            countCredit = !PyramusConsts.CHOICE_SUBJECTS.contains(item.getSubject()) ||
+                (PyramusConsts.CHOICE_SUBJECTS.contains(item.getSubject()) && studentChoices.contains(item.getSubject()));
+          }
+          if (countCredit) {
+            completedCourseCredits += item.getLength();
+            if (item.getMandatority() == Mandatority.MANDATORY) {
+              mandatoryCourseCredits += item.getLength();
+            }
+          }
+        }
+      }
+    }
+    
+    activity.setEducationTypeCode(eduTypeCode);
+    activity.setItems(items);
+    activity.setCompletedCourses(completedCourses);
+    activity.setMandatoryCourses(mandatoryCourses);
+    activity.setCompletedCourseCredits(completedCourseCredits);
+    activity.setMandatoryCourseCredits(mandatoryCourseCredits);
 
-    return Response.ok(items.values()).build();
+    return Response.ok(activity).build();
+  }
+  
+  private Set<String> listSubjectChoices(Student student) {
+    Set<String> variableSet = new HashSet<>();
+    List<UserVariable> variables = userController.listUserVariablesByUser(student);
+    boolean hasNativeLanguage = false;
+    boolean hasMath = false;
+    boolean hasReligion = false;
+    for (UserVariable variable : variables) {
+      String variableKey = variable.getKey().getVariableKey();
+      if (variableKey.equals(PyramusConsts.USERVARIABLE_SUBJECT_CHOICES_AIDINKIELI)) {
+        hasNativeLanguage = true;
+        variableSet.add(variable.getValue());
+      }
+      else if (variableKey.equals(PyramusConsts.USERVARIABLE_SUBJECT_CHOICES_KIELI_A)) {
+        variableSet.add(variable.getValue());
+      }
+      else if (variableKey.equals(PyramusConsts.USERVARIABLE_SUBJECT_CHOICES_MATEMATIIKKA)) {
+        hasMath = true;
+        variableSet.add(variable.getValue());
+      }
+      else if (variableKey.equals(PyramusConsts.USERVARIABLE_SUBJECT_CHOICES_USKONTO)) {
+        hasReligion = true;
+        variableSet.add(variable.getValue());
+      }
+      else if (variableKey.equals(PyramusConsts.USERVARIABLE_SUBJECT_CHOICES_KIELI_B1)) {
+        variableSet.add(variable.getValue());
+      }
+      else if (variableKey.equals(PyramusConsts.USERVARIABLE_SUBJECT_CHOICES_KIELI_B2)) {
+        variableSet.add(variable.getValue());
+      }
+      else if (variableKey.equals(PyramusConsts.USERVARIABLE_SUBJECT_CHOICES_KIELI_B3)) {
+        variableSet.add(variable.getValue());
+      }
+    }
+    if (!hasNativeLanguage) {
+      variableSet.add("ÄI"); // default native language subject
+    }
+    if (!hasMath) {
+      variableSet.add("MAB"); // default math subject
+    }
+    if (!hasReligion) {
+      variableSet.add("UE"); // default religion subject
+    }
+    return variableSet;
+  }
+  
+  private boolean isEarlier(Date d1, Date d2) {
+    if (d1 == null) {
+      return d2 != null;
+    }
+    else if (d2 == null) {
+      return false;
+    }
+    else return d1.before(d2);
+  }
+  
+  private void assessmentRequestStateCheck(StudyActivityItemRestModel item, Student student) {
+    if (item.getCourseId() != null) {
+      Course c = courseDAO.findById(item.getCourseId());
+      // TODO There really should be just course + student row
+      List<CourseStudent> courseStudents = courseStudentDAO.listByCourseAndStudent(c, student);
+      if (courseStudents.size() > 1) {
+        for (CourseStudent cs : courseStudents) {
+          logger.severe(String.format("Duplicate courseStudent %d course %d student %d", cs.getId(), c.getId(), student.getId()));
+        }
+      }
+      for (CourseStudent cs : courseStudents) {
+        CourseAssessmentRequest car = courseAssessmentRequestDAO.findLatestByCourseStudent(cs);
+        if (car != null && !car.getHandled() && car.getCreated().after(item.getDate())) {
+          item.setState(StudyActivityItemState.PENDING);
+          item.setDate(car.getCreated());
+          item.setText(car.getRequestText());
+        }
+      }
+    }
   }
   
   @Path("/users")
@@ -317,11 +596,6 @@ public class MuikkuRESTService {
   public Response createUser(@Context HttpServletRequest request, StaffMemberPayload payload) {
     
     // Prerequisites
-    DefaultsDAO defaultsDAO = DAOFactory.getInstance().getDefaultsDAO();
-    Defaults defaults = defaultsDAO.getDefaults();
-    if (defaults.getUserDefaultContactType() == null) {
-      return Response.status(Status.INTERNAL_SERVER_ERROR).entity("userDefaultContactType not set in Defaults").build();
-    }
     User loggedUser = sessionController.getUser();    
     if (loggedUser.getOrganization() == null) {
       return Response.status(Status.INTERNAL_SERVER_ERROR).entity("Current user lacks organization").build();
@@ -367,7 +641,7 @@ public class MuikkuRESTService {
     Person person = personController.createPerson(null,  null,  null,  null,  Boolean.FALSE);
     StaffMember staffMember = userController.createStaffMember(loggedUser.getOrganization(), payload.getFirstName(), payload.getLastName(), roles, person);
     personController.updatePersonDefaultUser(person, staffMember);
-    userController.addUserEmail(staffMember, defaults.getUserDefaultContactType(), address, Boolean.TRUE);
+    userController.addUserEmail(staffMember, address, Boolean.TRUE);
     payload.setIdentifier(staffMember.getId().toString());
     
     return Response.ok(payload).build();
@@ -434,7 +708,7 @@ public class MuikkuRESTService {
     Email email = staffMemberEmails.get(0);
     
     String address = StringUtils.trim(StringUtils.lowerCase(payload.getEmail()));
-    if (!UserUtils.isAllowedEmail(address, email.getContactType(), staffMember.getPerson().getId())) {
+    if (!UserUtils.isAllowedUniqueEmail(address, staffMember.getPerson())) {
       return Response.status(Status.CONFLICT).entity(getMessage(request.getLocale(), "error.emailInUse")).build();
     }
 
@@ -445,7 +719,7 @@ public class MuikkuRESTService {
     
     // Update email
     try {
-      email = userController.updateStaffMemberEmail(staffMember, email, email.getContactType(), address, email.getDefaultAddress());
+      email = userController.updateStaffMemberEmail(staffMember, email, address, email.getDefaultAddress());
     } catch (UserEmailInUseException e) {
       // Set the transaction as rollback only
       sessionContext.setRollbackOnly();
@@ -608,7 +882,8 @@ public class MuikkuRESTService {
           boolean groupAdvisor = false;
           boolean studyAdvisor = false;
           boolean messageRecipient = false;
-          studentGroupController.createStudentGroupStaffMember(studentGroup, (StaffMember) user, groupAdvisor, studyAdvisor, messageRecipient, loggedUser);
+          boolean specialEducationTeacher = false;
+          studentGroupController.createStudentGroupStaffMember(studentGroup, (StaffMember) user, groupAdvisor, studyAdvisor, specialEducationTeacher, messageRecipient, loggedUser);
         }
       }
     }
@@ -689,11 +964,6 @@ public class MuikkuRESTService {
     
     // Prerequisites
     
-    DefaultsDAO defaultsDAO = DAOFactory.getInstance().getDefaultsDAO();
-    Defaults defaults = defaultsDAO.getDefaults();
-    if (defaults.getStudentDefaultContactType() == null) {
-      return Response.status(Status.INTERNAL_SERVER_ERROR).entity("studentDefaultContactType not set in Defaults").build();
-    }
     User loggedUser = sessionController.getUser();    
     if (loggedUser.getOrganization() == null) {
       return Response.status(Status.INTERNAL_SERVER_ERROR).entity("Current user lacks organization").build();
@@ -778,7 +1048,7 @@ public class MuikkuRESTService {
         null, // studyEndReason
         null); // studyEndText
     personController.updatePersonDefaultUser(person, student);
-    userController.addUserEmail(student, defaults.getStudentDefaultContactType(), address, Boolean.TRUE);
+    userController.addUserEmail(student, address, Boolean.TRUE);
     payload.setIdentifier(student.getId().toString());
     
     return Response.ok(payload).build();
@@ -791,11 +1061,6 @@ public class MuikkuRESTService {
     
     // Prerequisites
     
-    DefaultsDAO defaultsDAO = DAOFactory.getInstance().getDefaultsDAO();
-    Defaults defaults = defaultsDAO.getDefaults();
-    if (defaults.getStudentDefaultContactType() == null) {
-      return Response.status(Status.INTERNAL_SERVER_ERROR).entity("studentDefaultContactType not set in Defaults").build();
-    }
     User loggedUser = sessionController.getUser();    
     if (loggedUser.getOrganization() == null) {
       return Response.status(Status.INTERNAL_SERVER_ERROR).entity("Current user lacks organization").build();
@@ -912,7 +1177,7 @@ public class MuikkuRESTService {
       if (existingEmail != null) {
         emailDAO.delete(existingEmail);
       }
-      userController.addUserEmail(student, defaults.getStudentDefaultContactType(), address, Boolean.TRUE);
+      userController.addUserEmail(student, address, Boolean.TRUE);
     }
 
     return Response.ok(payload).build();    
@@ -939,7 +1204,7 @@ public class MuikkuRESTService {
     // ConfirmSecret is the hash of secret + clientapplications secret
     ClientApplication clientApplication = clientApplicationController.getClientApplication();
     
-    if (clientApplication != null) {
+    if (clientApplication != null && clientApplication.isActive()) {
       String confirmSecret = DigestUtils.md5Hex(secret + clientApplication.getClientSecret());
       
       passwordResetRequestDAO.create(person, confirmSecret, date);
@@ -1057,47 +1322,136 @@ public class MuikkuRESTService {
     ResourceBundle bundle = ResourceBundle.getBundle("messages", locale);
     return bundle.getString(key);
   }
-
-  private String getActivityItemKey(Subject subject, Integer courseNumber) {
-    return courseNumber == null ? subject.getCode() : subject.getCode() + courseNumber;
-  }
   
   private StudyActivityItemRestModel getCourseAssessmentActivityItem(CourseAssessment courseAssessment) {
     Course course = courseAssessment.getCourseStudent().getCourse();
     StudyActivityItemRestModel item = new StudyActivityItemRestModel();
     item.setCourseId(course.getId());
     item.setCourseName(course.getName());
+    item.setCourseNameExtension(course.getNameExtension());
+    if (courseAssessment.getCourseModule().getCourse().getCurriculums() != null) {
+      item.setCurriculums(courseAssessment.getCourseModule().getCourse().getCurriculums().stream().map(Curriculum::getName).collect(Collectors.toList()));
+    }
+    if (courseAssessment.getCourseModule().getCourseLength() != null) {
+      item.setLength(courseAssessment.getCourseLength().getUnits().intValue());
+      item.setLengthSymbol(courseAssessment.getCourseLength().getUnit().getSymbol());
+    }
+    item.setMandatority(getMandatority(courseAssessment.getCourseModule().getCourse()));
     if (courseAssessment.getCourseNumber() != null && courseAssessment.getCourseNumber() > 0) {
       item.setCourseNumber(courseAssessment.getCourseNumber());
     }
     item.setDate(courseAssessment.getDate());
+    item.setGradeDate(courseAssessment.getDate());
     if (courseAssessment.getGrade() != null) {
       item.setGrade(courseAssessment.getGrade().getName());
-      item.setPassing(courseAssessment.getGrade().getPassingGrade());    
+      item.setPassing(courseAssessment.getGrade().getPassingGrade());
     }
-    item.setStatus(StudyActivityItemStatus.GRADED);
+    item.setText(courseAssessment.getVerbalAssessment());
+    item.setEvaluatorName(courseAssessment.getAssessor().getFullName());
+    item.setState(StudyActivityItemState.GRADED);
     item.setSubject(courseAssessment.getSubject().getCode());
     item.setSubjectName(courseAssessment.getSubject().getName());
     return item;
   }
 
-  private StudyActivityItemRestModel getTransferCreditActivityItem(TransferCredit transferCredit) {
+  private StudyActivityItemRestModel getTransferCreditActivityItem(TransferCredit transferCredit, HopsCourseMatrix courseMatrix) {
     StudyActivityItemRestModel item = new StudyActivityItemRestModel();
     item.setCourseName(transferCredit.getCourseName());
+    if (transferCredit.getCurriculum() != null) {
+      item.setCurriculums(Arrays.asList(transferCredit.getCurriculum().getName()));
+    }
     if (transferCredit.getCourseNumber() != null && transferCredit.getCourseNumber() > 0) {
       item.setCourseNumber(transferCredit.getCourseNumber());
     }
     item.setDate(transferCredit.getDate());
     if (transferCredit.getGrade() != null) {
       item.setGrade(transferCredit.getGrade().getName());
-      item.setPassing(transferCredit.getGrade().getPassingGrade());    
+      item.setPassing(transferCredit.getGrade().getPassingGrade());
+      item.setGradeDate(transferCredit.getDate());
+      item.setEvaluatorName(transferCredit.getAssessor().getFullName());
     }
-    item.setStatus(StudyActivityItemStatus.TRANSFERRED);
+    if (transferCredit.getCourseLength() != null) {
+      item.setLength(transferCredit.getCourseLength().getUnits().intValue());
+      item.setLengthSymbol(transferCredit.getCourseLength().getUnit().getSymbol());
+    }
+    if (transferCredit.getOptionality() == CourseOptionality.MANDATORY) {
+      item.setMandatority(Mandatority.MANDATORY);
+    }
+    else {
+      item.setMandatority(
+          courseMatrix.getMandatority(transferCredit.getSubject().getCode(),
+          transferCredit.getCourseNumber() == null ? 0 : transferCredit.getCourseNumber())
+      );
+    }
+    item.setState(StudyActivityItemState.TRANSFERRED);
     item.setSubject(transferCredit.getSubject().getCode());
     item.setSubjectName(transferCredit.getSubject().getName());
-    item.setTransferCreditMandatory(transferCredit.getOptionality() == CourseOptionality.MANDATORY
-        ? true : transferCredit.getOptionality() == CourseOptionality.OPTIONAL ? false : null);
     return item;
+  }
+  
+  private Mandatority getMandatority(CourseBase courseBase) {
+    // Education type = Lukio
+    CourseEducationType cet = courseBase.getCourseEducationTypes().stream().filter(
+      c -> StringUtils.equals(c.getEducationType().getCode(), PyramusConsts.EDUCATION_TYPE_LUKIO)
+    ).findFirst().orElse(null);
+    if (cet != null) {
+      // Education subtype = Valtakunnallinen pakollinen
+      CourseEducationSubtype cest = cet.getCourseEducationSubtypes().stream().filter(
+        c -> StringUtils.equals(c.getEducationSubtype().getCode(), PyramusConsts.EDUCATION_SUBTYPE_MANDATORY)
+      ).findFirst().orElse(null);
+      if (cest != null) {
+        return Mandatority.MANDATORY;
+      }
+      // Education subtype = Valtakunnallinen syventävä
+      cest = cet.getCourseEducationSubtypes().stream().filter(
+        c -> StringUtils.equals(c.getEducationSubtype().getCode(), PyramusConsts.EDUCATION_SUBTYPE_NATIONAL_OPTIONAL)
+      ).findFirst().orElse(null);
+      if (cest != null) {
+        return Mandatority.NATIONAL_LEVEL_OPTIONAL;
+      }
+      // Education subtype = Paikallinen syventävä
+      cest = cet.getCourseEducationSubtypes().stream().filter(
+        c -> StringUtils.equals(c.getEducationSubtype().getCode(), PyramusConsts.EDUCATION_SUBTYPE_SCHOOL_OPTIONAL)
+      ).findFirst().orElse(null);
+      if (cest != null) {
+        return Mandatority.SCHOOL_LEVEL_OPTIONAL;
+      }
+    }
+    // Education type = Perusopetus
+    cet = courseBase.getCourseEducationTypes().stream().filter(
+      c -> StringUtils.equals(c.getEducationType().getCode(), PyramusConsts.EDUCATION_TYPE_PK)
+    ).findFirst().orElse(null);
+    if (cet != null) {
+      // Education subtype = Pakollinen
+      CourseEducationSubtype cest = cet.getCourseEducationSubtypes().stream().filter(
+        c -> StringUtils.equals(c.getEducationSubtype().getCode(), PyramusConsts.EDUCATION_SUBTYPE_MANDATORY)
+      ).findFirst().orElse(null);
+      if (cest != null) {
+        return Mandatority.MANDATORY;
+      }
+    }
+    return Mandatority.UNSPECIFIED_OPTIONAL;
+  }
+  
+  /**
+   * For the given student, returns a student that belongs to the same person with the requested education type.
+   * 
+   * @param student Student
+   * @param educationTypeCode Education type code
+   * 
+   * @return A student that belongs to the same person with the requested education type
+   */
+  private Student adjustStudent(Student student, String educationTypeCode) {
+    if (StringUtils.equals(student.getEducationTypeCode(), educationTypeCode)) {
+      return student;
+    }
+    List<Student> students = studentController.listStudentsByPerson(student.getPerson());
+    students.sort(Comparator.comparing(Student::getId).reversed());
+    return students.stream().filter(s -> StringUtils.equals(s.getEducationTypeCode(), educationTypeCode)).findFirst().orElse(null);
+  }
+  
+  private boolean equals(Integer i1, Integer i2) {
+    return  i1 == null && i2 == null ? true : i1 == null ? false : i1.equals(i2);
   }
 
 }

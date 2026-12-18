@@ -8,10 +8,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import jakarta.ejb.Stateless;
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
+
+import org.apache.commons.collections4.CollectionUtils;
 
 import fi.otavanopisto.pyramus.dao.base.CourseBaseVariableDAO;
 import fi.otavanopisto.pyramus.dao.base.CourseBaseVariableKeyDAO;
@@ -315,18 +318,19 @@ public class CourseController {
   }
   
   public List<CourseParticipationType> findCourseParticiPationTypes() {
-    List<CourseParticipationType> courseParticipationTypes = courseParticipationTypeDAO.listAll();
-    return courseParticipationTypes;
+    return courseParticipationTypeDAO.listAll();
   }
   
   public List<CourseParticipationType> findUnarchivedCourseParticiPationTypes() {
-    List<CourseParticipationType> courseParticipationTypes = courseParticipationTypeDAO.listUnarchived();
-    return courseParticipationTypes;
+    return courseParticipationTypeDAO.listUnarchived();
   }
   
   public CourseParticipationType findCourseParticipationTypeById(Long id) {
-    CourseParticipationType courseParticipationType = courseParticipationTypeDAO.findById(id);
-    return courseParticipationType;
+    return courseParticipationTypeDAO.findById(id);
+  }
+  
+  public CourseParticipationType findCourseParticipationTypeByName(String name) {
+    return courseParticipationTypeDAO.findByName(name);
   }
   
   public Course updateCourse(Course course, Organization organization, String name, String nameExtension, CourseState courseState, CourseType type, Date beginDate,
@@ -340,23 +344,19 @@ public class CourseController {
   }
   
   public CourseComponent updateCourseComponent(CourseComponent component, Double length, EducationalTimeUnit lengthTimeUnit, String name, String description) {
-    CourseComponent updated = courseComponentDAO.update(component, length, lengthTimeUnit, name, description);
-    return updated;
+    return courseComponentDAO.update(component, length, lengthTimeUnit, name, description);
   }
   
   public CourseEnrolmentType updateCourseEnrolmentType(CourseEnrolmentType courseEnrolmentType, String name) {
-    CourseEnrolmentType updated = courseEnrolmentTypeDAO.updateName(courseEnrolmentType, name);
-    return updated;
+    return courseEnrolmentTypeDAO.updateName(courseEnrolmentType, name);
   }
   
   public CourseDescriptionCategory updateCourseDescriptionCategory(CourseDescriptionCategory courseDescriptionCategory, String name) {
-    CourseDescriptionCategory updated = courseDescriptionCategoryDAO.update(courseDescriptionCategory, name);
-    return updated;
+    return courseDescriptionCategoryDAO.update(courseDescriptionCategory, name);
   }
   
   public CourseParticipationType updateCourseParticipationType(CourseParticipationType courseParticipationType, String name) {
-    CourseParticipationType updated = courseParticipationTypeDAO.update(courseParticipationType, name);
-    return updated;
+    return courseParticipationTypeDAO.update(courseParticipationType, name);
   }
   
   public Course archiveCourse(Course course, User user) {
@@ -511,6 +511,10 @@ public class CourseController {
     courseStudentDAO.updateParticipationType(courseStudent, participationType);
     return courseStudent;
   }
+  
+  public CourseStudent updateCourseStudentParticipationType(CourseStudent courseStudent, CourseParticipationType participationType) {
+    return courseStudentDAO.updateParticipationType(courseStudent, participationType);
+  }
 
   public CourseStudent archiveCourseStudent(CourseStudent courseStudent, User loggedUser) {
     courseStudentDAO.archive(courseStudent, loggedUser);
@@ -656,4 +660,18 @@ public class CourseController {
     courseModuleDAO.delete(courseModule);
   }
 
+  /**
+   * Returns true if the StaffMember is staff on 
+   * any of the same courses the Student is on.
+   * 
+   * @param teacher
+   * @param student
+   * @return
+   */
+  public boolean isCourseTeacherOf(StaffMember teacher, Student student) {
+    Set<Long> studentCourseIds = listByStudent(student).stream().map(cs -> cs.getCourse().getId()).collect(Collectors.toSet());
+    Set<Long> staffMemberCourseIds = listCoursesByStaffMember(teacher).stream().map(Course::getId).collect(Collectors.toSet());
+    return CollectionUtils.containsAny(studentCourseIds, staffMemberCourseIds);
+  }
+  
 }

@@ -5,7 +5,8 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apache.lucene.queryparser.classic.QueryParser;
 import org.hibernate.search.backend.lucene.search.predicate.dsl.LuceneSearchPredicateFactory;
 import org.hibernate.search.backend.lucene.search.query.LuceneSearchResult;
@@ -160,7 +161,7 @@ public abstract class PyramusEntityDAO<T> extends GenericDAO<T> {
   
   private String escapeSearchCriteria(String value) {
     // QueryParser also escapes wildcard *, which we want as-is when it's a trailing character 
-    if (StringUtils.endsWith(value, "*")) {
+    if (Strings.CI.endsWith(value, "*")) {
       return String.format("%s*", QueryParser.escape(value.substring(0, value.length() - 1)));
     }
     else {

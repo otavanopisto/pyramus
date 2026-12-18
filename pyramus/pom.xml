@@ -7,12 +7,13 @@
   <parent>
     <groupId>fi.otavanopisto.pyramus</groupId>
     <artifactId>parent</artifactId>
-    <version>0.7.250-SNAPSHOT</version>
+    <version>0.7.281-SNAPSHOT</version>
     <relativePath>../</relativePath>
   </parent>
   
   <properties>
-    <mariadb-java-client.version>3.5.0</mariadb-java-client.version>
+    <mariadb-java-client.version>3.5.11</mariadb-java-client.version>
+    <plexus-utils.version>4.0.3</plexus-utils.version>
   </properties>
   
   <dependencies>
@@ -150,11 +151,6 @@
     </dependency>
 
     <dependency>
-      <groupId>commons-lang</groupId>
-      <artifactId>commons-lang</artifactId>
-    </dependency>
-
-    <dependency>
       <groupId>org.apache.commons</groupId>
       <artifactId>commons-lang3</artifactId>
     </dependency>
@@ -245,21 +241,6 @@
       <version>2.7.3</version>
     </dependency>
     
-     <!-- Oltu -->
-
-     <dependency>
-         <groupId>org.apache.oltu.oauth2</groupId>
-         <artifactId>org.apache.oltu.oauth2.common</artifactId>
-     </dependency>
-     <dependency>
-         <groupId>org.apache.oltu.oauth2</groupId>
-         <artifactId>org.apache.oltu.oauth2.authzserver</artifactId>
-     </dependency>
-     <dependency>
-         <groupId>org.apache.oltu.oauth2</groupId>
-         <artifactId>org.apache.oltu.oauth2.resourceserver</artifactId>
-     </dependency>
-
     <!-- Jackson - used in tests -->
 
     <dependency>
@@ -398,12 +379,6 @@
     </dependency>
 
     <dependency>
-      <groupId>org.apache.oltu.oauth2</groupId>
-      <artifactId>org.apache.oltu.oauth2.client</artifactId>
-      <scope>test</scope>
-    </dependency>
-
-    <dependency>
       <groupId>org.seleniumhq.selenium</groupId>
       <artifactId>selenium-java</artifactId>
       <scope>test</scope>
@@ -412,7 +387,7 @@
     <dependency>
       <groupId>com.google.guava</groupId>
       <artifactId>guava</artifactId>
-      <version>33.1.0-jre</version>
+      <version>33.7.2-jre</version>
       <scope>test</scope>
     </dependency>
     
@@ -509,7 +484,7 @@
         <dependency>
           <groupId>org.codehaus.plexus</groupId>
           <artifactId>plexus-utils</artifactId>
-          <version>3.4.2</version>
+          <version>${plexus-utils.version}</version>
         </dependency>
       </dependencies>
       <build>
@@ -518,7 +493,7 @@
           <plugin>
             <groupId>io.fabric8</groupId>
             <artifactId>docker-maven-plugin</artifactId>
-            <version>0.39.1</version>
+            <version>0.48.1</version>
             <configuration>
               <machine>
                 <autoCreate>true</autoCreate>
@@ -593,25 +568,27 @@
               </execution>
             </executions>
           </plugin>
-          
+                    
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-antrun-plugin</artifactId>
-            <configuration>
-              <target>
-                  <sleep seconds="5" />
-              </target>
-            </configuration>
+            <version>1.8</version>
             <executions>
               <execution>
                 <id>Ensure MariaDB startup</id>
                 <phase>pre-integration-test</phase>
-                <goals>
-                  <goal>run</goal>
-                </goals>
+                <configuration>
+                  <target>
+                    <sleep seconds="5" />
+                  </target>
+                  </configuration>
+                  <goals>
+                    <goal>run</goal>
+                   </goals>
               </execution>
             </executions>
           </plugin>
+
           
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
@@ -706,7 +683,7 @@
               <dependency>
                 <groupId>org.codehaus.plexus</groupId>
                 <artifactId>plexus-utils</artifactId>
-                <version>3.4.2</version>
+                <version>${plexus-utils.version}</version>
               </dependency>
             </dependencies>
             <executions>
@@ -970,7 +947,7 @@
           <plugin>
             <groupId>io.fabric8</groupId>
             <artifactId>docker-maven-plugin</artifactId>
-            <version>0.39.1</version>
+            <version>0.48.1</version>
             <configuration>
               <machine>
                 <autoCreate>true</autoCreate>

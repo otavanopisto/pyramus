@@ -32,7 +32,6 @@ import org.apache.commons.lang.RandomStringUtils;
 import org.apache.commons.lang.math.NumberUtils;
 import org.apache.commons.lang3.EnumUtils;
 import org.apache.commons.lang3.RegExUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.xhtmlrenderer.pdf.ITextRenderer;
 
 import fi.otavanopisto.pyramus.dao.DAOFactory;
@@ -54,6 +53,7 @@ import fi.otavanopisto.pyramus.dao.base.PhoneNumberDAO;
 import fi.otavanopisto.pyramus.dao.base.SchoolDAO;
 import fi.otavanopisto.pyramus.dao.base.SchoolVariableDAO;
 import fi.otavanopisto.pyramus.dao.base.StudyProgrammeDAO;
+import fi.otavanopisto.pyramus.dao.base.UserAdditionalContactInfoDAO;
 import fi.otavanopisto.pyramus.dao.file.StudentFileDAO;
 import fi.otavanopisto.pyramus.dao.students.StudentActivityTypeDAO;
 import fi.otavanopisto.pyramus.dao.students.StudentCardDAO;
@@ -85,6 +85,7 @@ import fi.otavanopisto.pyramus.domainmodel.base.Nationality;
 import fi.otavanopisto.pyramus.domainmodel.base.Person;
 import fi.otavanopisto.pyramus.domainmodel.base.School;
 import fi.otavanopisto.pyramus.domainmodel.base.StudyProgramme;
+import fi.otavanopisto.pyramus.domainmodel.base.UserAdditionalContactInfo;
 import fi.otavanopisto.pyramus.domainmodel.students.Sex;
 import fi.otavanopisto.pyramus.domainmodel.students.Student;
 import fi.otavanopisto.pyramus.domainmodel.students.StudentActivityType;
@@ -95,6 +96,7 @@ import fi.otavanopisto.pyramus.domainmodel.system.Setting;
 import fi.otavanopisto.pyramus.domainmodel.system.SettingKey;
 import fi.otavanopisto.pyramus.domainmodel.users.Role;
 import fi.otavanopisto.pyramus.domainmodel.users.StaffMember;
+import fi.otavanopisto.pyramus.domainmodel.users.StudentParent;
 import fi.otavanopisto.pyramus.domainmodel.users.StudentParentInvitation;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
 import fi.otavanopisto.pyramus.domainmodel.users.UserIdentification;
@@ -104,6 +106,7 @@ import fi.otavanopisto.pyramus.framework.StaffMemberProperties;
 import fi.otavanopisto.pyramus.mailer.Mailer;
 import fi.otavanopisto.pyramus.plugin.auth.AuthenticationProviderVault;
 import fi.otavanopisto.pyramus.plugin.auth.InternalAuthenticationProvider;
+import fi.otavanopisto.pyramus.util.StringUtils;
 import net.sf.json.JSONObject;
 
 public class ApplicationUtils {
@@ -114,12 +117,13 @@ public class ApplicationUtils {
   public static final String SETTINGKEY_STUDENTPARENTREGISTRATIONENABLED = "applications.studentParentRegistrationEnabled";
   public static final String SETTINGKEY_VERIFICATION_THRESHOLD = "applications.verificationThreshold";
   
-  private static final String LINE_AINEOPISKELU = "aineopiskelu";
-  private static final String LINE_AINEOPISKELU_PK = "aineopiskelupk";
-  private static final String LINE_NETTILUKIO = "nettilukio";
-  private static final String LINE_NETTIPK = "nettipk";
-  private static final String LINE_AIKUISLUKIO = "aikuislukio";
-  private static final String LINE_MK = "mk";
+  public static final String LINE_AINEOPISKELU = "aineopiskelu";
+  public static final String LINE_AINEOPISKELU_PK = "aineopiskelupk";
+  public static final String LINE_NETTILUKIO = "nettilukio";
+  public static final String LINE_NETTILUKIO_OV = "nettilukioov";
+  public static final String LINE_NETTIPK = "nettipk";
+  public static final String LINE_AIKUISLUKIO = "aikuislukio";
+  public static final String LINE_MK = "mk";
   
   public static boolean hasLineAccess(StaffMember staffMember, String line) {
     if (staffMember.hasRole(Role.ADMINISTRATOR)) {
@@ -134,6 +138,9 @@ public class ApplicationUtils {
     if (StringUtils.equals(line, LINE_NETTILUKIO) && "1".equals(staffMember.getProperties().get(StaffMemberProperties.APPLICATIONS_NETTILUKIO.getKey()))) {
       return true;
     }
+    if (StringUtils.equals(line, LINE_NETTILUKIO_OV) && "1".equals(staffMember.getProperties().get(StaffMemberProperties.APPLICATIONS_NETTILUKIO_OV.getKey()))) {
+      return true;
+    }
     if (StringUtils.equals(line, LINE_NETTIPK) && "1".equals(staffMember.getProperties().get(StaffMemberProperties.APPLICATIONS_NETTIPERUSKOULU.getKey()))) {
       return true;
     }
@@ -144,33 +151,6 @@ public class ApplicationUtils {
       return true;
     }
     return false;
-  }
-  
-  public static boolean isInternetixAutoRegistrationPossible(Application application, boolean allowEmptySsn) {
-    JSONObject formData = JSONObject.fromObject(application.getFormData());
-    // #1487: Jos aineopiskelijaksi hakeva opiskelee sopimusoppilaitoksessa, käsitellään manuaalisesti
-    if (ApplicationUtils.isContractSchool(formData)) {
-      return false;
-    }
-    // #1487: Jos hetun loppuosa puuttuu tai on XXXX, käsitellään manuaalisesti
-    String ssnSuffix = getSsnSuffix(formData);
-    if (StringUtils.isEmpty(ssnSuffix) || StringUtils.equalsIgnoreCase("XXXX", ssnSuffix)) {
-      if (!allowEmptySsn) {
-        return false;
-      }
-    }
-    // #1487: Jos alle 18, käsitellään manuaalisesti
-    return !isUnderage(application);
-  }
-  
-  public static String getSsnSuffix(JSONObject formData) {
-    String ssn = getFormValue(formData, "field-ssn");
-    if (!StringUtils.isEmpty(ssn)) {
-      return StringUtils.upperCase(StringUtils.substring(ssn, 7, 11));
-    }
-    else {
-      return StringUtils.upperCase(getFormValue(formData, "field-ssn-end"));
-    }
   }
   
   public static boolean isInternetixLine(String line) {
@@ -188,6 +168,9 @@ public class ApplicationUtils {
     }
     if (isAdmin || "1".equals(staffMember.getProperties().get(StaffMemberProperties.APPLICATIONS_NETTILUKIO.getKey()))) {
       lines.add(LINE_NETTILUKIO);
+    }
+    if (isAdmin || "1".equals(staffMember.getProperties().get(StaffMemberProperties.APPLICATIONS_NETTILUKIO_OV.getKey()))) {
+      lines.add(LINE_NETTILUKIO_OV);
     }
     if (isAdmin || "1".equals(staffMember.getProperties().get(StaffMemberProperties.APPLICATIONS_NETTIPERUSKOULU.getKey()))) {
       lines.add(LINE_NETTIPK);
@@ -240,6 +223,8 @@ public class ApplicationUtils {
         return "Aineopiskelu/perusopetus";
       case LINE_NETTILUKIO:
         return "Nettilukio";
+      case LINE_NETTILUKIO_OV:
+        return "Nettilukio (oppivelvolliset)";
       case LINE_NETTIPK:
         return "Nettiperuskoulu";
       case LINE_AIKUISLUKIO:
@@ -407,8 +392,8 @@ public class ApplicationUtils {
     }
   }
 
-  public static boolean isUnderage(Application application) {
-    String dateString = extractBirthdayString(application);
+  public static boolean isUnderage(JSONObject formData) {
+    String dateString = extractBirthdayString(formData);
     if (StringUtils.isBlank(dateString)) {
       return false;
     }
@@ -463,6 +448,28 @@ public class ApplicationUtils {
         return "Lukion oppimäärä tai 4 vuotta lukio-opintoja";
       case "ei":
         return "En ole suorittanut mitään näistä";
+      default:
+        return null;
+      }
+    }
+    return null;
+  }
+  
+  public static String previousStudiesUiValueOppivelvolliset(String value) {
+    if (value != null) {
+      switch (value) {
+      case "perus":
+        return "Peruskoulu";
+      case "lukio-nyt":
+        return "Lukio-opinnot (suoritan opintoja parhaillaan)";
+      case "lukio-kesken":
+        return "Lukio-opinnot (kesken jääneet opinnot)";
+      case "ammatillinen-nyt":
+        return "Ammatilliset opinnot (suoritan opintoja parhaillaan)";
+      case "ammatillinen-kesken":
+        return "Ammatilliset opinnot (kesken jääneet opinnot)";
+      case "muu":
+        return "Muu";
       default:
         return null;
       }
@@ -620,6 +627,12 @@ public class ApplicationUtils {
     }
   }
   
+  public static boolean isOutsideEUandETA(String country) {
+    return !StringUtils.equalsAny(country, "Alankomaat", "Belgia", "Bulgaria", "Espanja", "Irlanti", "Italia", "Itävalta", "Kreikka",
+        "Kroatia", "Kypros", "Latvia", "Liettua", "Luxemburg", "Malta", "Portugali", "Puola", "Ranska", "Romania", "Ruotsi", "Saksa",
+        "Slovakia", "Slovenia", "Tanska", "Tšekki", "Unkari", "Viro", "Suomi", "Liechtenstein", "Islanti", "Norja");
+  }
+  
   public static StudyProgramme resolveStudyProgramme(Application application) {
     JSONObject formData = JSONObject.fromObject(application.getFormData());
     String line = getFormValue(formData, "field-line");
@@ -629,32 +642,50 @@ public class ApplicationUtils {
     StudyProgrammeDAO studyProgrammeDAO = DAOFactory.getInstance().getStudyProgrammeDAO();
     switch (line) {
     case LINE_AINEOPISKELU:
-      if (!isInternetixAutoRegistrationPossible(application, true)) {
+      StudyProgrammeAineopiskelu spAineopiskelu = EnumUtils.getEnum(StudyProgrammeAineopiskelu.class, getFormValue(formData, "field-aineopiskelu-studyprogramme"));
+      if (spAineopiskelu == StudyProgrammeAineopiskelu.AINEOPISKELU_OPPIVELVOLLISET) {
         return studyProgrammeDAO.findById(49L); // Aineopiskelu/lukio (oppivelvolliset)
+      }
+      else if (spAineopiskelu == StudyProgrammeAineopiskelu.KAHDEN_TUTKINNON_OPINNOT) {
+        return studyProgrammeDAO.findById(23L); // Kahden tutkinnon opinnot
+      }
+      else if (spAineopiskelu == StudyProgrammeAineopiskelu.AINEOPISKELU_VALMISTUNEET) {
+        return studyProgrammeDAO.findById(42L); // Aineopiskelu/valmistuneet
+      }
+      else if (spAineopiskelu == StudyProgrammeAineopiskelu.EU_ETA) {
+        return studyProgrammeDAO.findById(59L); // Aineopiskelu/lukio (EU- ja ETA-maiden ulkopuoliset opiskelijat) 
       }
       return studyProgrammeDAO.findById(13L); // Aineopiskelu/lukio
     case LINE_AINEOPISKELU_PK:
-      InternetixStudyProgramme internetixLine = EnumUtils.getEnum(InternetixStudyProgramme.class, getFormValue(formData, "field-internetix_alternativelines"));
-      if (internetixLine == InternetixStudyProgramme.OPPIVELVOLLINEN) {
+      StudyProgrammeAineopiskelupk internetixLine = EnumUtils.getEnum(StudyProgrammeAineopiskelupk.class, getFormValue(formData, "field-internetix_alternativelines"));
+      if (internetixLine == StudyProgrammeAineopiskelupk.OPPIVELVOLLINEN) {
         return studyProgrammeDAO.findById(41L); // Aineopiskelu/perusopetus (oppivelvolliset)
       }
-      else if (internetixLine == InternetixStudyProgramme.OPPILAITOS) {
+      else if (internetixLine == StudyProgrammeAineopiskelupk.OPPILAITOS) {
         return studyProgrammeDAO.findById(50L); // Aineopiskelu/perusopetus (oppilaitos ilmoittaa)
       }
       return studyProgrammeDAO.findById(12L); // Aineopiskelu/perusopetus
-    case LINE_NETTILUKIO: {
-      AlternativeLine nettilukioAlternative = EnumUtils.getEnum(AlternativeLine.class, getFormValue(formData, "field-nettilukio_alternativelines"));
-      if (nettilukioAlternative == AlternativeLine.PRIVATE) {
+    case LINE_NETTILUKIO:
+      StudyProgrammeNettilukio nettilukioAlternative = EnumUtils.getEnum(StudyProgrammeNettilukio.class, getFormValue(formData, "field-nettilukio_alternativelines"));
+      if (nettilukioAlternative == StudyProgrammeNettilukio.PRIVATE) {
         return studyProgrammeDAO.findById(45L); // Nettilukio/yksityisopiskelu (aineopiskelu)
       }
-      else if (nettilukioAlternative == AlternativeLine.YO) {
+      else if (nettilukioAlternative == StudyProgrammeNettilukio.YO) {
         return studyProgrammeDAO.findById(39L); // Aineopiskelu/yo-tutkinto
       }
+      else if (nettilukioAlternative == StudyProgrammeNettilukio.EU_ETA) {
+        return studyProgrammeDAO.findById(57L); // Nettilukio/yksityisopiskelu (EU- ja ETA-maiden ulkopuoliset opiskelijat)
+      }
       return studyProgrammeDAO.findById(6L); // Nettilukio
-    }
+    case LINE_NETTILUKIO_OV:
+      return studyProgrammeDAO.findById(6L); // Nettilukio
     case LINE_NETTIPK:
       return studyProgrammeDAO.findById(7L); // Nettiperuskoulu
     case LINE_AIKUISLUKIO:
+      StudyProgrammeAikuislukio spAikuislukio = EnumUtils.getEnum(StudyProgrammeAikuislukio.class, getFormValue(formData, "field-aikuislukio-studyprogramme"));
+      if (spAikuislukio == StudyProgrammeAikuislukio.EU_ETA) {
+        return studyProgrammeDAO.findById(58L); // Otavan Opiston aikuislukio (EU- ja ETA-maiden ulkopuoliset opiskelijat)
+      }
       return studyProgrammeDAO.findById(1L); // Aikuislukio
     case LINE_MK:
       String foreignLine = getFormValue(formData, "field-foreign-line");
@@ -680,17 +711,23 @@ public class ApplicationUtils {
     }
   }
   
-  public static String generateReferenceCode(String lastName, String initialReferenceCode) {
+  public static String generateReferenceCode(Application application, String lastName) {
+    if (application != null && StringUtils.equals(lastName, application.getLastName())) {
+      return application.getReferenceCode();
+    }
     ApplicationDAO applicationDAO = DAOFactory.getInstance().getApplicationDAO();
-    String referenceCode = initialReferenceCode == null ? RandomStringUtils.randomAlphabetic(6).toUpperCase() : initialReferenceCode; 
-    while (applicationDAO.findByLastNameAndReferenceCode(lastName, referenceCode) != null) {
+    String referenceCode = application == null ? RandomStringUtils.randomAlphabetic(6).toUpperCase() : application.getReferenceCode();
+    while (true) {
+      Application a = applicationDAO.findByLastNameAndReferenceCode(lastName, referenceCode);
+      if (a == null || a.getId().equals(application.getId())) {
+        break;
+      }
       referenceCode = RandomStringUtils.randomAlphabetic(6).toUpperCase();
     }
     return referenceCode;
   }
   
-  public static byte[] generateStaffSignatureDocument(HttpServletRequest request, String applicant, String line,
-      StaffMember signer, boolean underageApplicant) throws Exception {
+  public static byte[] generateStaffSignatureDocument(HttpServletRequest request, String applicant, String line, StaffMember signer) throws Exception {
     try {
       StringBuilder baseUrl = new StringBuilder();
       baseUrl.append(request.getScheme());
@@ -716,9 +753,7 @@ public class ApplicationUtils {
       // Replace line specific welcome text
       // #1430: Differente template for underage applicants
 
-      String template = underageApplicant
-          ? "/templates/applications/document-acceptance-%s-underage.html"
-          : "/templates/applications/document-acceptance-%s.html";
+      String template = "/templates/applications/document-acceptance-%s.html";
       String welcomeText = IOUtils.toString(request.getServletContext().getResourceAsStream(String.format(template, line)), "UTF-8");
       document = StringUtils.replace(document, "[DOCUMENT-TEXT]", welcomeText);
 
@@ -773,7 +808,7 @@ public class ApplicationUtils {
       String documentPath = null;
       if (isOtaviaLine(line)) {
         if (underageApplicant) {
-          documentPath = StringUtils.equals(line, "nettilukio")
+          documentPath = StringUtils.equals(line, LINE_NETTILUKIO) || StringUtils.equals(line, LINE_NETTILUKIO_OV)
               ? "/templates/applications/document-student-signed-otavia-underage-nettilukio.html"
               : "/templates/applications/document-student-signed-otavia-underage.html";
         }
@@ -894,11 +929,10 @@ public class ApplicationUtils {
     }
   }
   
-  public static String extractBirthdayString(Application application) {
-    if (application == null) {
+  public static String extractBirthdayString(JSONObject formData) {
+    if (formData == null) {
       return null;
     }
-    JSONObject formData = JSONObject.fromObject(application.getFormData());
     String ssn = StringUtils.upperCase(getFormValue(formData, "field-ssn"));
     if (!StringUtils.isEmpty(ssn)) {
       if (ssn.length() != 11) {
@@ -1041,6 +1075,7 @@ public class ApplicationUtils {
     UserVariableDAO userVariableDAO = DAOFactory.getInstance().getUserVariableDAO();
     StudentStudyPeriodDAO studentStudyPeriodDAO = DAOFactory.getInstance().getStudentStudyPeriodDAO();
     StudentParentInvitationDAO studentParentInvitationDAO = DAOFactory.getInstance().getStudentParentInvitationDAO();
+    UserAdditionalContactInfoDAO additionalContactInfoDAO = DAOFactory.getInstance().getStudentAdditionalContactInfoDAO();
     
     JSONObject formData = JSONObject.fromObject(application.getFormData());
     
@@ -1060,7 +1095,7 @@ public class ApplicationUtils {
     
     if (person == null) {
       // #1529: Determine birthday from birthday field or SSN field
-      String birthdayStr = extractBirthdayString(application);
+      String birthdayStr = extractBirthdayString(formData);
       try {
         Date birthday = StringUtils.isBlank(birthdayStr) ? null : new SimpleDateFormat("d.M.yyyy").parse(birthdayStr);
         Sex sex = resolveGender(getFormValue(formData, "field-sex"));
@@ -1156,18 +1191,19 @@ public class ApplicationUtils {
     String compulsoryStudies = getFormValue(formData, "field-nettilukio_compulsory");
     if (StringUtils.isNotBlank(compulsoryStudies)) {
       if (StringUtils.equals(compulsoryStudies, "compulsory")) {
-        studentStudyPeriodDAO.create(student, studyStartDate, null, StudentStudyPeriodType.COMPULSORY_EDUCATION);
-      
+        Date compulsoryEndDate = null;
+
         String compulsoryEndDateStr = getFormValue(formData, "field-nettilukio_compulsory_enddate");
         if (StringUtils.isNotBlank(compulsoryEndDateStr)) {
           try {
-            Date compulsoryEndDate = StringUtils.isBlank(compulsoryEndDateStr) ? null : new SimpleDateFormat("d.M.yyyy").parse(compulsoryEndDateStr);
-            studentStudyPeriodDAO.create(student, compulsoryEndDate, null, StudentStudyPeriodType.NON_COMPULSORY_EDUCATION);
+            compulsoryEndDate = StringUtils.isBlank(compulsoryEndDateStr) ? null : new SimpleDateFormat("d.M.yyyy").parse(compulsoryEndDateStr);
           } catch (ParseException e) {
             logger.severe(String.format("Invalid compulsory end date format in application entity %d", application.getId()));
             return null;
           }
         }
+
+        studentStudyPeriodDAO.create(student, studyStartDate, compulsoryEndDate, StudentStudyPeriodType.COMPULSORY_EDUCATION);
       } 
       else if (StringUtils.equals(compulsoryStudies, "non_compulsory")) {
         studentStudyPeriodDAO.create(student, studyStartDate, null, StudentStudyPeriodType.NON_COMPULSORY_EDUCATION);
@@ -1191,20 +1227,15 @@ public class ApplicationUtils {
       }
     }
     
-    // Main contact type
-    
-    ContactType contactType = contactTypeDAO.findById(1L); // Koti (unique)
-
     // Attach email
     
     String email = getFormValue(formData, "field-email");
-    emailDAO.create(student.getContactInfo(), contactType, Boolean.TRUE, email);
+    emailDAO.create(student.getContactInfo(), Boolean.TRUE, email);
     
     // Attach address
     
     addressDAO.create(
         student.getContactInfo(),
-        contactType,
         String.format("%s %s", getFormValue(formData, "field-nickname"), getFormValue(formData, "field-last-name")),
         getFormValue(formData, "field-street-address"),
         getFormValue(formData, "field-zip-code"),
@@ -1216,88 +1247,173 @@ public class ApplicationUtils {
     
     phoneNumberDAO.create(
         student.getContactInfo(),
-        contactType,
         Boolean.TRUE,
         getFormValue(formData, "field-phone"));
     
     // Guardian info for underage applicants
     
-    if (isUnderage(application)) {
+    if (isUnderage(formData)) {
       
       // Attach email
       
-      contactType = contactTypeDAO.findById(5L); // Yhteyshenkilö (non-unique)
+      ContactType contactType = contactTypeDAO.findById(5L); // Yhteyshenkilö (non-unique)
+
+      // Guardian's contact infos for guardians 1-3
+      UserAdditionalContactInfo underageContactInfo1 = null;
+      UserAdditionalContactInfo underageContactInfo2 = null;
+      UserAdditionalContactInfo underageContactInfo3 = null;
+      
       email = getFormValue(formData, "field-underage-email");
+
       if (!StringUtils.isBlank(email)) {
-        emailDAO.create(student.getContactInfo(), contactType, Boolean.FALSE, email);
+        if (underageContactInfo1 == null) {
+          underageContactInfo1 = additionalContactInfoDAO.create(contactType);
+        }
+        emailDAO.create(underageContactInfo1, Boolean.TRUE, email);
       }
       email = getFormValue(formData, "field-underage-email-2");
       if (!StringUtils.isBlank(email)) {
-        emailDAO.create(student.getContactInfo(), contactType, Boolean.FALSE, email);
+        if (underageContactInfo2 == null) {
+          underageContactInfo2 = additionalContactInfoDAO.create(contactType);
+        }
+        emailDAO.create(underageContactInfo2, Boolean.TRUE, email);
       }
       email = getFormValue(formData, "field-underage-email-3");
       if (!StringUtils.isBlank(email)) {
-        emailDAO.create(student.getContactInfo(), contactType, Boolean.FALSE, email);
+        if (underageContactInfo3 == null) {
+          underageContactInfo3 = additionalContactInfoDAO.create(contactType);
+        }
+        emailDAO.create(underageContactInfo3, Boolean.TRUE, email);
       }
 
       // Attach address
       
-      if (!StringUtils.isBlank(getFormValue(formData, "field-underage-first-name"))) {
-        addressDAO.create(
-            student.getContactInfo(),
-            contactType,
-            String.format("%s %s", getFormValue(formData, "field-underage-first-name"), getFormValue(formData, "field-underage-last-name")),
-            getFormValue(formData, "field-underage-street-address"),
-            getFormValue(formData, "field-underage-zip-code"),
-            getFormValue(formData, "field-underage-city"),
-            getFormValue(formData, "field-underage-country"),
-            Boolean.FALSE);
+      String firstName = getFormValue(formData, "field-underage-first-name");
+      String lastName = getFormValue(formData, "field-underage-last-name");
+      String streetAddress = getFormValue(formData, "field-underage-street-address");
+      String zipCode = getFormValue(formData, "field-underage-zip-code");
+      String city = getFormValue(formData, "field-underage-city");
+      String country = getFormValue(formData, "field-underage-country");
+      StringBuffer fullName = new StringBuffer();
+      if (!StringUtils.isBlank(firstName)) {
+        fullName.append(firstName);
       }
-      if (!StringUtils.isBlank(getFormValue(formData, "field-underage-first-name-2"))) {
-        addressDAO.create(
-            student.getContactInfo(),
-            contactType,
-            String.format("%s %s", getFormValue(formData, "field-underage-first-name-2"), getFormValue(formData, "field-underage-last-name-2")),
-            getFormValue(formData, "field-underage-street-address-2"),
-            getFormValue(formData, "field-underage-zip-code-2"),
-            getFormValue(formData, "field-underage-city-2"),
-            getFormValue(formData, "field-underage-country-2"),
-            Boolean.FALSE);
+      if (!StringUtils.isBlank(lastName)) {
+        if (fullName.length() > 0) {
+          fullName.append(" ");
+        }
+        fullName.append(lastName);
       }
-      if (!StringUtils.isBlank(getFormValue(formData, "field-underage-first-name-3"))) {
+      if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city)) {
+        if (underageContactInfo1 == null) {
+          underageContactInfo1 = additionalContactInfoDAO.create(contactType);
+        }
         addressDAO.create(
-            student.getContactInfo(),
-            contactType,
-            String.format("%s %s", getFormValue(formData, "field-underage-first-name-3"), getFormValue(formData, "field-underage-last-name-3")),
-            getFormValue(formData, "field-underage-street-address-3"),
-            getFormValue(formData, "field-underage-zip-code-3"),
-            getFormValue(formData, "field-underage-city-3"),
-            getFormValue(formData, "field-underage-country-3"),
-            Boolean.FALSE);
+            underageContactInfo1,
+            fullName.toString(),
+            streetAddress,
+            zipCode,
+            city,
+            country,
+            Boolean.TRUE);
+      }
+      firstName = getFormValue(formData, "field-underage-first-name-2");
+      lastName = getFormValue(formData, "field-underage-last-name-2");
+      streetAddress = getFormValue(formData, "field-underage-street-address-2");
+      zipCode = getFormValue(formData, "field-underage-zip-code-2");
+      city = getFormValue(formData, "field-underage-city-2");
+      country = getFormValue(formData, "field-underage-country-2");
+      fullName = new StringBuffer();
+      if (!StringUtils.isBlank(firstName)) {
+        fullName.append(firstName);
+      }
+      if (!StringUtils.isBlank(lastName)) {
+        if (fullName.length() > 0) {
+          fullName.append(" ");
+        }
+        fullName.append(lastName);
+      }
+      if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city)) {
+        if (underageContactInfo2 == null) {
+          underageContactInfo2 = additionalContactInfoDAO.create(contactType);
+        }
+        addressDAO.create(
+            underageContactInfo2,
+            fullName.toString(),
+            streetAddress,
+            zipCode,
+            city,
+            country,
+            Boolean.TRUE);
+      }
+      firstName = getFormValue(formData, "field-underage-first-name-3");
+      lastName = getFormValue(formData, "field-underage-last-name-3");
+      streetAddress = getFormValue(formData, "field-underage-street-address-3");
+      zipCode = getFormValue(formData, "field-underage-zip-code-3");
+      city = getFormValue(formData, "field-underage-city-3");
+      country = getFormValue(formData, "field-underage-country-3");
+      fullName = new StringBuffer();
+      if (!StringUtils.isBlank(firstName)) {
+        fullName.append(firstName);
+      }
+      if (!StringUtils.isBlank(lastName)) {
+        if (fullName.length() > 0) {
+          fullName.append(" ");
+        }
+        fullName.append(lastName);
+      }
+      if (!StringUtils.isAllBlank(firstName, lastName, streetAddress, zipCode, city)) {
+        if (underageContactInfo3 == null) {
+          underageContactInfo3 = additionalContactInfoDAO.create(contactType);
+        }
+        addressDAO.create(
+            underageContactInfo3,
+            fullName.toString(),
+            streetAddress,
+            zipCode,
+            city,
+            country,
+            Boolean.TRUE);
       }
 
       // Attach phone
       
       if (!StringUtils.isBlank(getFormValue(formData, "field-underage-phone"))) {
+        if (underageContactInfo1 == null) {
+          underageContactInfo1 = additionalContactInfoDAO.create(contactType);
+        }
         phoneNumberDAO.create(
-            student.getContactInfo(),
-            contactType,
-            Boolean.FALSE,
+            underageContactInfo1,
+            Boolean.TRUE,
             getFormValue(formData, "field-underage-phone"));
       }
       if (!StringUtils.isBlank(getFormValue(formData, "field-underage-phone-2"))) {
+        if (underageContactInfo2 == null) {
+          underageContactInfo2 = additionalContactInfoDAO.create(contactType);
+        }
         phoneNumberDAO.create(
-            student.getContactInfo(),
-            contactType,
-            Boolean.FALSE,
+            underageContactInfo2,
+            Boolean.TRUE,
             getFormValue(formData, "field-underage-phone-2"));
       }
       if (!StringUtils.isBlank(getFormValue(formData, "field-underage-phone-3"))) {
+        if (underageContactInfo3 == null) {
+          underageContactInfo3 = additionalContactInfoDAO.create(contactType);
+        }
         phoneNumberDAO.create(
-            student.getContactInfo(),
-            contactType,
-            Boolean.FALSE,
+            underageContactInfo3,
+            Boolean.TRUE,
             getFormValue(formData, "field-underage-phone-3"));
+      }
+      
+      if (underageContactInfo1 != null) {
+        student.getAdditionalContactInfos().add(underageContactInfo1);
+      }
+      if (underageContactInfo2 != null) {
+        student.getAdditionalContactInfos().add(underageContactInfo2);
+      }
+      if (underageContactInfo3 != null) {
+        student.getAdditionalContactInfos().add(underageContactInfo3);
       }
       
       // Create guardian invitations if the automated registration is enabled
@@ -1306,8 +1422,8 @@ public class ApplicationUtils {
         // Guardian #1
         email = getFormValue(formData, "field-underage-email");
         if (StringUtils.isNotBlank(email)) {
-          String firstName = getFormValue(formData, "field-underage-first-name");
-          String lastName = getFormValue(formData, "field-underage-last-name");
+          firstName = getFormValue(formData, "field-underage-first-name");
+          lastName = getFormValue(formData, "field-underage-last-name");
           
           if (StringUtils.isNotBlank(firstName) && StringUtils.isNotBlank(lastName)) {
             String hash = UUID.randomUUID().toString();
@@ -1318,8 +1434,8 @@ public class ApplicationUtils {
         // Guardian #2
         email = getFormValue(formData, "field-underage-email-2");
         if (StringUtils.isNotBlank(email)) {
-          String firstName = getFormValue(formData, "field-underage-first-name-2");
-          String lastName = getFormValue(formData, "field-underage-last-name-2");
+          firstName = getFormValue(formData, "field-underage-first-name-2");
+          lastName = getFormValue(formData, "field-underage-last-name-2");
           
           if (StringUtils.isNotBlank(firstName) && StringUtils.isNotBlank(lastName)) {
             String hash = UUID.randomUUID().toString();
@@ -1330,8 +1446,8 @@ public class ApplicationUtils {
         // Guardian #3
         email = getFormValue(formData, "field-underage-email-3");
         if (StringUtils.isNotBlank(email)) {
-          String firstName = getFormValue(formData, "field-underage-first-name-3");
-          String lastName = getFormValue(formData, "field-underage-last-name-3");
+          firstName = getFormValue(formData, "field-underage-first-name-3");
+          lastName = getFormValue(formData, "field-underage-last-name-3");
           
           if (StringUtils.isNotBlank(firstName) && StringUtils.isNotBlank(lastName)) {
             String hash = UUID.randomUUID().toString();
@@ -1543,7 +1659,7 @@ public class ApplicationUtils {
     String emailAddress = application.getEmail();
     List<Email> emails = emailDAO.listByAddressLowercase(emailAddress);
     for (Email email : emails) {
-      if (email.getContactType() == null || Boolean.FALSE.equals(email.getContactType().getNonUnique())) {
+      if (email.getContactInfo() == null || email.getContactInfo().hasUniqueEmails()) {
         User user = userDAO.findByContactInfo(email.getContactInfo());
         if (user != null && !Boolean.TRUE.equals(user.getArchived())) {
           Person person = user.getPerson();
@@ -1563,10 +1679,12 @@ public class ApplicationUtils {
     else {
       Person person = existingPersons.values().iterator().next();
       if (person.getDefaultUser() != null) {
-        StaffMemberDAO staffMemberDAO = DAOFactory.getInstance().getStaffMemberDAO();
-        StaffMember staffMember = staffMemberDAO.findById(person.getDefaultUser().getId());
-        if (staffMember != null) {
+        User user = userDAO.findById(person.getDefaultUser().getId());
+        if (user instanceof StaffMember) {
           throw new DuplicatePersonException("Käyttäjätiedot viittaavat henkilökunnan jäseneen");
+        }
+        else if (user instanceof StudentParent) {
+          throw new DuplicatePersonException("Käyttäjä on jo jonkin opiskelijan huoltaja");
         }
       }
       if (!StringUtils.equals(person.getSocialSecurityNumber(), ssn)) {
@@ -1628,7 +1746,7 @@ public class ApplicationUtils {
     if (StringUtils.isBlank(filename)) {
       return filename;
     }
-    return StringUtils.lowerCase(StringUtils.strip(RegExUtils.removePattern(filename, "[\\\\/:*?\"<>|]"), "."));
+    return StringUtils.lowerCase(StringUtils.strip(RegExUtils.removePattern((CharSequence) filename, "[\\\\/:*?\"<>|]"), "."));
   }
 
   public static String getFormValue(JSONObject object, String key) {

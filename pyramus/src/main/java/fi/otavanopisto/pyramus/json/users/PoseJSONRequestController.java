@@ -13,6 +13,7 @@ import fi.otavanopisto.pyramus.dao.users.UserDAO;
 import fi.otavanopisto.pyramus.domainmodel.students.Student;
 import fi.otavanopisto.pyramus.domainmodel.users.Role;
 import fi.otavanopisto.pyramus.domainmodel.users.StaffMember;
+import fi.otavanopisto.pyramus.domainmodel.users.StudentParent;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
 import fi.otavanopisto.pyramus.framework.JSONRequestController;
 import fi.otavanopisto.pyramus.framework.PyramusStatusCode;
@@ -71,7 +72,12 @@ public class PoseJSONRequestController extends JSONRequestController {
       logger.log(Level.INFO, String.format("User %d posing student %d", jsonRequestContext.getLoggedUserId(), user.getId()));
       session.setAttribute("loggedUserId", user.getId());
       session.setAttribute("loggedUserName", user.getFullName()); 
-      session.removeAttribute("loggedUserRoles");
+      session.removeAttribute("loggedUserRoles"); 
+    } else if (user instanceof StudentParent) {
+      logger.log(Level.INFO, String.format("User %d posing student parent %d", jsonRequestContext.getLoggedUserId(), user.getId()));
+      session.setAttribute("loggedUserId", user.getId());
+      session.setAttribute("loggedUserName", user.getFullName()); 
+      session.removeAttribute("loggedUserRoles"); 
     } else {
       logger.log(Level.SEVERE, String.format("User %d was not not a student or a staffMember", userId));
       throw new SmvcRuntimeException(PyramusStatusCode.PAGE_NOT_FOUND, "Requested user could not be found");

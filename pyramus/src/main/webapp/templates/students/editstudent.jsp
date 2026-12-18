@@ -3,7 +3,33 @@
 <%@ taglib uri="http://java.sun.com/jsp/jstl/fmt" prefix="fmt" %>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/functions" prefix="fn"%>
 <%@ taglib uri="/ix" prefix="ix"%>
+<%@ page import="java.util.Calendar" %>
+<%@ page import="fi.otavanopisto.pyramus.domainmodel.base.Person" %>
+<%@ page import="fi.otavanopisto.pyramus.domainmodel.students.StudentStudyPeriodType" %>
 <%@ page import="fi.otavanopisto.pyramus.domainmodel.users.Role" %>
+
+<%
+  // Set compulsoryEducationEndDate - the end of the year when student is 20 years old
+  Person person = (Person) request.getAttribute("person");
+  if (person != null && person.getBirthday() != null) {
+    Calendar c = Calendar.getInstance();
+    c.setTime(person.getBirthday());
+    c.add(Calendar.YEAR, 20);
+    c.set(Calendar.DATE, 31);
+    c.set(Calendar.MONTH, 11);
+    pageContext.setAttribute("compulsoryEducationEndDate", c.getTime());
+  }
+%>
+
+<c:if test="${not empty compulsoryEducationEndDate}">
+  <c:set var="compulsoryEducationEndDateMessage">
+    <fmt:message key="students.viewStudent.studyPeriodCompulsoryEducationEndDate">
+      <fmt:param>
+        <fmt:formatDate value="${compulsoryEducationEndDate}"/>
+      </fmt:param>
+    </fmt:message>
+  </c:set>
+</c:if>
 
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html>
@@ -27,18 +53,19 @@
 
     <script defer="defer" type="text/javascript" src="${pageContext.request.contextPath}/scripts/moment/moment.min.js"></script>
     <script defer="defer" type="text/javascript" src="${pageContext.request.contextPath}/scripts/gui/students/koski.js"></script>
+    <script defer="defer" type="text/javascript" src="${pageContext.request.contextPath}/scripts/gui/settings/typedcontactinfo.js"></script>
     
     <script type="text/javascript">
       function addAddressTableRow(addressTable) {
-        addressTable.addRow([-1, '', <c:out value="${contactTypes[0].id}" />, '', '', '', '', '', '', '']);
+        addressTable.addRow([-1, '', '', '', '', '', '', '', '']);
       }
 
       function addPhoneTableRow(phoneTable) {
-        phoneTable.addRow([-1, '', <c:out value="${contactTypes[0].id}" />, '', '', '']);
+        phoneTable.addRow([-1, '', '', '', '']);
       }
 
       function addEmailTableRow(emailTable) {
-        emailTable.addRow([-1, '', <c:out value="${contactTypes[0].id}" />, '', '', '']);
+        emailTable.addRow([-1, '', '', '', '']);
       }
 
       function addLodgingPeriodTableRow(lodgingPeriodTable) {
@@ -46,7 +73,7 @@
       }
 
       function addStudyPeriodTableRow(studyPeriodTable) {
-        studyPeriodTable.addRow([-1, '', 'TEMPORARILY_SUSPENDED', '', '']);
+        studyPeriodTable.addRow([-1, '', 'TEMPORARILY_SUSPENDED', '', '', '${compulsoryEducationEndDateMessage}']);
       }
 
       function initPhoneTable(studentId) {
@@ -65,28 +92,15 @@
             paramName: 'defaultNumber',
             tooltip: '<fmt:message key="students.editStudent.phoneTableDefaultTooltip"/>',
           }, {
-            header : '<fmt:message key="students.editStudent.phoneTableTypeHeader"/>',
-            width: 150,
-            left : 30,
-            dataType: 'select',
-            editable: true,
-            paramName: 'contactTypeId',
-            options: [
-              <c:forEach var="contactType" items="${contactTypes}" varStatus="vs">
-                {text: "${contactType.name}", value: ${contactType.id}}
-                <c:if test="${not vs.last}">,</c:if>
-              </c:forEach>
-            ]
-          }, {
             header : '<fmt:message key="students.editStudent.phoneTableNumberHeader"/>',
-            left : 188,
+            left : 30 + 8,
             width : 200,
             dataType: 'text',
             editable: true,
             paramName: 'phone'
           }, {
             width: 30,
-            left: 396,
+            left: 30 + 8 + 200 + 8,
             dataType: 'button',
             paramName: 'addButton',
             hidden: true,
@@ -97,7 +111,7 @@
             }
           }, {
             width: 30,
-            left: 396,
+            left: 30 + 8 + 200 + 8,
             dataType: 'button',
             paramName: 'removeButton',
             hidden: true,
@@ -134,21 +148,8 @@
             paramName: 'defaultAddress',
             tooltip: '<fmt:message key="students.editStudent.emailTableDefaultTooltip"/>',
           }, {
-            header : '<fmt:message key="students.editStudent.emailTableTypeHeader"/>',
-            width: 150,
-            left : 30,
-            dataType: 'select',
-            editable: true,
-            paramName: 'contactTypeId',
-            options: [
-              <c:forEach var="contactType" items="${contactTypes}" varStatus="vs">
-                {text: "${contactType.name}", value: ${contactType.id}}
-                <c:if test="${not vs.last}">,</c:if>
-              </c:forEach>
-            ]
-          }, {
             header : '<fmt:message key="students.editStudent.emailTableAddressHeader"/>',
-            left : 188,
+            left : 30 + 8,
             width : 200,
             dataType: 'text',
             editable: true,
@@ -156,7 +157,7 @@
             editorClassNames: 'email'
           }, {
             width: 30,
-            left: 396,
+            left: 30 + 8 + 200 + 8,
             dataType: 'button',
             paramName: 'addButton',
             hidden: true,
@@ -167,7 +168,7 @@
             }
           }, {
             width: 30,
-            left: 396,
+            left: 30 + 8 + 200 + 8,
             dataType: 'button',
             paramName: 'removeButton',
             hidden: true,
@@ -204,56 +205,43 @@
             paramName: 'defaultAddress',
             tooltip: '<fmt:message key="students.editStudent.addressTableDefaultTooltip"/>',
           }, {
-            header : '<fmt:message key="students.editStudent.addressTableTypeHeader"/>',
-            left : 30,
-            width : 150,
-            dataType: 'select',
-            editable: true,
-            paramName: 'contactTypeId',
-            options: [
-              <c:forEach var="contactType" items="${contactTypes}" varStatus="vs">
-                {text: "${contactType.name}", value: ${contactType.id}}
-                <c:if test="${not vs.last}">,</c:if>
-              </c:forEach>
-            ]
-          }, {
             header : '<fmt:message key="students.editStudent.addressTableNameHeader"/>',
-            left : 188,
+            left : 30 + 8,
             width : 150,
             dataType: 'text',
             editable: true,
             paramName: 'name'
           }, {
             header : '<fmt:message key="students.editStudent.addressTableStreetHeader"/>',
-            left : 344,
+            left : 30 + 8 + 150 + 8,
             width : 150,
             dataType: 'text',
             editable: true,
             paramName: 'street'
           }, {
             header : '<fmt:message key="students.editStudent.addressTablePostalCodeHeader"/>',
-            left : 502,
+            left : 30 + 8 + 150 + 8 + 150 + 8,
             width : 100,
             dataType: 'text',
             editable: true,
             paramName: 'postal'
           }, {
             header : '<fmt:message key="students.editStudent.addressTableCityHeader"/>',
-            left : 610,
+            left : 30 + 8 + 150 + 8 + 150 + 8 + 100 + 8,
             width : 150,
             dataType: 'text',
             editable: true,
             paramName: 'city'
           }, {
             header : '<fmt:message key="students.editStudent.addressTableCountryHeader"/>',
-            left : 768,
+            left : 30 + 8 + 150 + 8 + 150 + 8 + 100 + 8 + 150 + 8,
             width : 100,
             dataType: 'text',
             editable: true,
             paramName: 'country'
           }, {
             width: 30,
-            left: 874,
+            left: 30 + 8 + 150 + 8 + 150 + 8 + 100 + 8 + 150 + 8 + 100 + 8,
             dataType: 'button',
             paramName: 'addButton',
             hidden: true,
@@ -264,7 +252,7 @@
             }
           }, {
             width: 30,
-            left: 874,
+            left: 30 + 8 + 150 + 8 + 150 + 8 + 100 + 8 + 150 + 8 + 100 + 8,
             dataType: 'button',
             paramName: 'removeButton',
             hidden: true,
@@ -478,7 +466,7 @@
           }, {
             header : '<fmt:message key="students.editStudent.studyPeriodsTable.type"/>',
             left : 8 + 160 + 8,
-            width : 200,
+            width : 300,
             dataType: 'select',
             editable: true,
             required: true,
@@ -486,14 +474,14 @@
             options: studentStudyPeriodTypeOptions
           }, {
             header: '<fmt:message key="students.editStudent.studyPeriodsTable.end"/>',
-            left : 8 + 160 + 8 + 200 + 8,
+            left : 8 + 160 + 8 + 300 + 8,
             width: 160,
             dataType : 'date',
             editable: true,
             paramName: 'end'
           }, {
             width: 30,
-            left: 8 + 160 + 8 + 200 + 8 + 160 + 8,
+            left: 8 + 160 + 8 + 300 + 8 + 160 + 8,
             dataType: 'button',
             paramName: 'removeButton',
             imgsrc: GLOBAL_contextPath + '/gfx/list-remove.png',
@@ -501,6 +489,15 @@
             onclick: function (event) {
               event.tableComponent.deleteRow(event.row);
             }
+          }, {
+            header: '',
+            left : 8 + 160 + 8 + 300 + 8 + 160 + 8 + 22 + 8,
+            width: 22,
+            dataType : 'icon',
+            editable: false,
+            paramName: 'message',
+            imgsrc: GLOBAL_contextPath + '/gfx/icons/16x16/apps/help-browser.png',
+            tooltip: '${compulsoryEducationEndDateMessage}',
           }]
         });
 
@@ -516,6 +513,32 @@
                     ? table.hideCell(event.row, endDateColumnIndex)
                     : table.showCell(event.row, endDateColumnIndex);
               }
+            }
+            
+            if (event.value == 'COMPULSORY_EDUCATION') {
+              table.showCell(event.row, table.getNamedColumnIndex('message'));
+              
+              // Prefill compulsory end date with the date at end of year when student turns 20
+              // But only do so when the row is new (i.e. the id doesn't exist)
+              if (table.getCellValue(event.row, table.getNamedColumnIndex('id')) == -1) {
+                var endDateColumnIndex = table.getNamedColumnIndex('end');
+                var endDateValue = table.getCellValue(event.row, endDateColumnIndex);
+                if (!endDateValue) {
+                  var birthdayField = getIxDateField("birthday");
+                  var birthdayTimestamp = birthdayField ? birthdayField.getTimestamp() : null;
+                  if (birthdayTimestamp) {
+                    var compulsoryEndDate = new Date();
+                    compulsoryEndDate.setTime(birthdayTimestamp);
+                    compulsoryEndDate.setFullYear(compulsoryEndDate.getFullYear() + 20);
+                    compulsoryEndDate.setMonth(11);
+                    compulsoryEndDate.setDate(31);
+                    table.setCellValue(event.row, endDateColumnIndex, compulsoryEndDate.getTime());
+                  }
+                }
+              }
+            }
+            else {
+              table.hideCell(event.row, table.getNamedColumnIndex('message'));
             }
           }
         });
@@ -540,6 +563,8 @@
 
         var studentLodgingPeriodsContainer = JSDATA["studentLodgingPeriods"].evalJSON();
         var studentStudyPeriodsContainer = JSDATA["studentStudyPeriods"].evalJSON();
+        var contactTypes = JSDATA["contactTypes"].evalJSON();
+        var studentAdditionalContactInfos = JSDATA["studentAdditionalContactInfos"].evalJSON();
 
         var data = {
           studentLodgingPeriodsContainer : studentLodgingPeriodsContainer,
@@ -549,9 +574,9 @@
         setupRelatedCommandsBasic();
         setupTags();
 
-        Event.observe($('koski-status'), 'click', toggleKoskiLogDetailsVisibility);
-        loadLogEntries(${person.id});
-        
+        Event.observe($('koski-status'), 'click', Koski.toggleKoskiLogDetailsVisibility);
+        Koski.loadLogEntries(${person.id});
+
         var personVariables = JSDATA["personVariables"].evalJSON();
         if (personVariables && personVariables.length > 0) {
           var personVariablesTable = initPersonVariablesTable();
@@ -605,6 +630,8 @@
           setupRelatedCommands(studentId, '${sprogName}', ${studentHasCredits[student.id]}, ${studentHasFiles[student.id]});
           setupStudent(studentId, data);
 
+          initializeContactInfoEditor($('additionalContactInfos.${student.id}'), contactTypes, studentAdditionalContactInfos['${student.id}']);
+          
           // Addresses
 
           addressTable = initAddressTable(studentId);
@@ -613,7 +640,6 @@
             addressTable.addRow([
               ${address.id},
               ${address.defaultAddress},
-              ${address.contactType.id},
               '${fn:escapeXml(address.name)}',
               '${fn:escapeXml(address.streetAddress)}',
               '${fn:escapeXml(address.postalCode)}',
@@ -636,7 +662,6 @@
             emailTable.addRow([
               ${email.id},
               ${email.defaultAddress},
-              ${email.contactType.id},
               '${fn:escapeXml(email.address)}',
               '',
               '']);
@@ -655,7 +680,6 @@
             phoneTable.addRow([
               ${phone.id},
               ${phone.defaultNumber},
-              ${phone.contactType.id},
               '${fn:escapeXml(phone.number)}',
               '',
               '']);
@@ -741,6 +765,7 @@
               studyPeriods[i].begin,
               studyPeriods[i].type,
               studyPeriods[i].end,
+              '',
               ''
             ]);
           }
@@ -815,7 +840,7 @@
               cancelLabel : '<fmt:message key="students.copyStudyProgrammePopup.cancelLabel"/>'
             });
 
-            var dHeight = 240;
+            var dHeight = 320;
             if (studentHasCredits) {
               dHeight += 80;
             }
@@ -823,7 +848,7 @@
               dHeight += 40;
             }
             
-            dialog.setSize("420px", dHeight + "px");
+            dialog.setSize("460px", dHeight + "px");
             dialog.addDialogListener( function(event) {
               var dlg = event.dialog;
           
@@ -839,6 +864,9 @@
                   var mfbox = pelem.down("input[name='moveFilesCheckBox']");
                   var moveFiles = mfbox.checked == true ? true : false;
 
+                  var cscbox = pelem.down("input[name='copySubjectChoicesCheckbox']");
+                  var copySubjectChoices = cscbox.checked == true ? true : false;
+                  
                   var newStudyProgrammeIdSelect = pelem.down("select[name='newStudyProgrammeId']");
                   var newStudyProgrammeId = newStudyProgrammeIdSelect.value;
                   
@@ -848,7 +876,8 @@
                       newStudyProgrammeId: newStudyProgrammeId,
                       linkCredits: linkCredits,
                       setAsDefaultUser: setAsDefaultUser,
-                      moveFiles: moveFiles
+                      moveFiles: moveFiles,
+                      copySubjectChoices: copySubjectChoices
                     },
                     onSuccess: function (jsonResponse) {
                       window.location.reload();
@@ -935,6 +964,12 @@
     </h1>
 
     <div id="koski-status-details" style="display: none;">
+      <c:if test="${loggedUserRoles.contains(Role.ADMINISTRATOR)}">
+        <div>
+          <a href="${pageContext.request.contextPath}/1/persons/persons/${person.id}/oppija" target="_blank">Oppija-JSON</a>
+        </div>
+      </c:if>
+      <div id="koski-status-details-log"></div>
     </div>
 
     <div id="pyramus-validation" class="pyramus-validation-error-list" ${(empty studentValidations) ? 'style="display: none;"' : ''}>
@@ -1018,7 +1053,7 @@
                 <jsp:param name="titleLocale" value="students.editStudent.birthdayTitle"/>
                 <jsp:param name="helpLocale" value="students.editStudent.birthdayHelp"/>
               </jsp:include>            
-              <input type="text" name="birthday" class="ixDateField" value="${person.birthday.time}">
+              <input type="text" name="birthday" ix:datefieldid="birthday" class="ixDateField" value="${person.birthday.time}">
             </div>
       
             <div class="genericFormSection">     
@@ -1124,7 +1159,7 @@
                     <jsp:include page="/templates/generic/fragments/formtitle.jsp">
                       <jsp:param name="titleLocale" value="students.editStudent.emailTableEmailsTitle"/>
                     </jsp:include>
-                    <c:set var="email" value="${student.contactInfo.emails[0]}"/>
+                    <c:set var="email" value="${student.contactInfo.defaultEmail}"/>
                     <div>${fn:escapeXml(email.address)}</div>
                   </div>
                   
@@ -1256,6 +1291,7 @@
                 <select name="funding.${student.id}">
                   <option value=""><fmt:message key="students.studentFunding.defaultFunding"/></option>
                   <option value="GOVERNMENT_FUNDING" ${student.funding == 'GOVERNMENT_FUNDING' ? 'selected="selected"' : ''}><fmt:message key="students.studentFunding.governmentFunding"/></option>
+                  <option value="FOREIGN_STUDENT_TUITION_FEE" ${student.funding == 'FOREIGN_STUDENT_TUITION_FEE' ? 'selected="selected"' : ''}><fmt:message key="students.studentFunding.foreignStudentTuitionFee"/></option>
                   <option value="OTHER_FUNDING" ${student.funding == 'OTHER_FUNDING' ? 'selected="selected"' : ''}><fmt:message key="students.studentFunding.otherFunding"/></option>
                 </select>
               </div>
@@ -1323,6 +1359,14 @@
                   <jsp:param name="helpLocale" value="students.editStudent.otherContactInfoInfoHelp"/>
                 </jsp:include>
                 <textarea name="otherContactInfo.${student.id}" rows="5" cols="50">${student.contactInfo.additionalInfo}</textarea>
+              </div>
+
+              <div class="genericFormSection">
+                <jsp:include page="/templates/generic/fragments/formtitle.jsp">
+                  <jsp:param name="titleLocale" value="generic.forms.contactInfosTitle" />
+                  <jsp:param name="helpLocale" value="generic.forms.contactInfosHelp" />
+                </jsp:include>
+                <div id="additionalContactInfos.${student.id}"></div>
               </div>
 
               <div class="genericFormSection">  

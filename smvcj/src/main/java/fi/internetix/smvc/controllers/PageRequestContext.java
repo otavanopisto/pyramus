@@ -9,7 +9,7 @@ import java.net.URL;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-
+import jakarta.transaction.UserTransaction;
 import fi.internetix.smvc.StatusCode;
 import fi.internetix.smvc.dispatcher.RequestDispatchContext;
 
@@ -18,8 +18,8 @@ import fi.internetix.smvc.dispatcher.RequestDispatchContext;
  */
 public class PageRequestContext extends RequestContext {
 
-  public PageRequestContext(RequestDispatchContext dispatchContext, HttpServletRequest servletRequest, HttpServletResponse servletResponse, ServletContext servletContext, String errorJspPage) {
-    super(dispatchContext, servletRequest, servletResponse, servletContext);
+  public PageRequestContext(RequestDispatchContext dispatchContext, HttpServletRequest servletRequest, HttpServletResponse servletResponse, ServletContext servletContext, UserTransaction transaction, String errorJspPage) {
+    super(dispatchContext, servletRequest, servletResponse, servletContext, transaction);
     
     this.errorJspPage = errorJspPage;
   }

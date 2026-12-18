@@ -87,18 +87,6 @@
     
     // Header buttons
     
-    $('#action-application-back-pyramus').on('click', function() {
-      window.location.href = '/applications/browse.page';
-    });
-    
-    $('#action-application-view').on('click', function() {
-      window.location.href = '/applications/view.page?application=' + $('body').attr('data-application-entity-id');
-    });
-
-    $('#action-application-edit').on('click', function() {
-      window.location.href = '/applications/manage.page?application=' + $('body').attr('data-application-entity-id');
-    });
-
     $('#action-application-toggle-lock').on('click', function() {
       var _this = this;
       var applicantEditable = $(this).hasClass('icon-locked');
@@ -114,9 +102,11 @@
         success: function(response) {
           if (applicantEditable) {
             $(_this).removeClass('icon-locked').addClass('icon-unlocked');
+            $('#action-application-toggle-lock span').text('Hakemus auki');
           }
           else {
             $(_this).removeClass('icon-unlocked').addClass('icon-locked');
+            $('#action-application-toggle-lock span').text('Hakemus lukittu');
           }
         }
       });

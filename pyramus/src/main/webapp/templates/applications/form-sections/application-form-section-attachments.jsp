@@ -6,8 +6,38 @@
   <section class="form-section section-attachments" data-skip="true" style="display:none;">
 
     <div class="application-line"></div>
-    
+
     <h2 class="form-section__header">Hakemuksen liitteet</h2>
+
+    <div class="form-section__field-container field-nettilukioov-liiteohje dependent" data-dependent-field="field-line" data-dependent-values="nettilukioov" style="display:none;">
+      <p>
+        Alaikäisen hakijan on toimitettava <b>perusopetuksen päättötodistus</b>. Lisäksi hakemukseen tarvitaan seuraavat asiakirjat:
+        <ul>
+          <li>selvitys hakuperusteesta, jos hakija vetoaa terveydellisiin tai muihin henkilökohtaisiin syihin</li>
+          <li>nykyisen tai aiemman oppilaitoksen lausunto (puolto) riittävistä opiskeluvalmiuksista</li>
+          <li>uusin opintorekisteriote, jos hakijalla on aiempia toisen asteen opintoja</li>
+          <li>tiedonsiirtolomake ja tarvittaessa pedagogisen tuen asiakirjat.</li>
+        </ul>
+      </p>
+    </div>
+    
+    <div class="form-section__field-container dependent" data-dependent-field="field-line" data-dependent-values="nettilukio,aikuislukio" style="display:none;">
+      <p>Liitä tähän todistukset ja mahdolliset erotodistukset aiemmista opinnoistasi.</p>  
+    </div>
+
+    <div class="form-section__field-container dependent" data-dependent-field="field-line" data-dependent-values="aineopiskelu" style="display:none;">
+      <p>Jos haluat suorittaa lukion oppiaineen oppimäärän, liitä tähän kopio aiemmasta lukiotodistuksesta (ei päättötodistuksesta).</p>  
+    </div>
+
+    <div class="form-section__field-container dependent" data-dependent-field="field-line" data-dependent-values="aineopiskelu,nettilukio,aikuislukio" style="display:none;">
+      <!-- 151 = suomi -->
+      <div class="form-section__field-container dependent" data-dependent-field="field-language" data-dependent-values="!151" style="display:none;">
+        <p>Koska äidinkielesi ei ole suomi, liitä tähän kopio suomen kielen taitotasosi osoittavasta todistuksesta (poikkeuksena kaksikielisyys, äidinkielenä ruotsi).</p>  
+      </div>
+      <div class="form-section__field-container dependent" data-dependent-field="field-has-ssn" data-dependent-values="ei" style="display:none;">
+        <p>Koska sinulla ei ole suomalaista henkilötunnusta, liitä tähän valokuva passistasi.</p>  
+      </div>
+    </div>
 
     <div class="form-section__field-container field-attachments">
       <div class="field-attachments__uploader">

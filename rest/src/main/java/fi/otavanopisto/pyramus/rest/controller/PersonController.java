@@ -48,6 +48,10 @@ public class PersonController {
     return personDAO.findById(id);
   }
   
+  public Person findPersonByRefId(String refId) {
+    return personDAO.findByRefId(refId);
+  }
+  
   public Person findBySsn(String ssn) {
     return personDAO.findBySSN(ssn);
   }

@@ -15,7 +15,7 @@ public class ContactTypeTestsIT extends AbstractRESTServiceTest {
 
   @Test
   public void testCreateContactType() {
-    ContactType contactType = new ContactType(null, "create", Boolean.FALSE, Boolean.FALSE);
+    ContactType contactType = new ContactType(null, "create", Boolean.FALSE);
     
     Response response = given().headers(getAuthHeaders())
       .contentType("application/json")
@@ -43,7 +43,7 @@ public class ContactTypeTestsIT extends AbstractRESTServiceTest {
       .statusCode(200)
       .body("id.size()", is(1))
       .body("id[0]", is(1) )
-      .body("name[0]", is("Home" ))
+      .body("name[0]", is("Contact person" ))
       .body("archived[0]", is( false ));
   }
   
@@ -54,13 +54,13 @@ public class ContactTypeTestsIT extends AbstractRESTServiceTest {
       .then()
       .statusCode(200)
       .body("id", is(1) )
-      .body("name", is("Home" ))
+      .body("name", is("Contact person" ))
       .body("archived", is( false ));
   }
   
   @Test
   public void testUpdateContactType() {
-    ContactType contactType = new ContactType(null, "Not Updated", Boolean.FALSE, Boolean.FALSE);
+    ContactType contactType = new ContactType(null, "Not Updated", Boolean.FALSE);
     
     Response response = given().headers(getAuthHeaders())
       .contentType("application/json")
@@ -74,7 +74,7 @@ public class ContactTypeTestsIT extends AbstractRESTServiceTest {
     
     Long id = response.body().jsonPath().getLong("id");
     try {
-      ContactType updateContactType = new ContactType(id, "Updated", Boolean.FALSE, Boolean.FALSE);
+      ContactType updateContactType = new ContactType(id, "Updated", Boolean.FALSE);
 
       given().headers(getAuthHeaders())
         .contentType("application/json")
@@ -96,7 +96,7 @@ public class ContactTypeTestsIT extends AbstractRESTServiceTest {
   
   @Test
   public void testDeleteContactType() {
-    ContactType contactType = new ContactType(null, "create type", Boolean.FALSE, Boolean.FALSE);
+    ContactType contactType = new ContactType(null, "create type", Boolean.FALSE);
     
     Response response = given().headers(getAuthHeaders())
       .contentType("application/json")

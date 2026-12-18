@@ -14,11 +14,11 @@
 
     <link type="text/css" rel="stylesheet" href="${pageContext.request.contextPath}/scripts/parsley/parsley.css"/>
     <link type="text/css" rel="stylesheet" href="${pageContext.request.contextPath}/css/application.css"/>
-    <link type="text/css" rel="stylesheet" href="//code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css"/>
     
-    <script defer="defer" type="text/javascript" src="//code.jquery.com/jquery-1.12.4.min.js"></script>
-    <script defer="defer" type="text/javascript" src="//code.jquery.com/ui/1.12.1/jquery-ui.min.js"></script>
-    <script defer="defer" type="text/javascript" src="//cdnjs.cloudflare.com/ajax/libs/blueimp-file-upload/9.28.0/js/jquery.fileupload.min.js"></script>
+    <jsp:include page="/templates/generic/jquery_support.jsp">
+      <jsp:param name="includeCSS" value="true"/>
+      <jsp:param name="includeFileUpload" value="true"/>
+    </jsp:include>
     <script defer="defer" type="text/javascript" src="${pageContext.request.contextPath}/scripts/parsley/parsley.min.js"></script>
     <script defer="defer" type="text/javascript" src="${pageContext.request.contextPath}/scripts/parsley/fi.js"></script>
     <script defer="defer" type="text/javascript" src="${pageContext.request.contextPath}/scripts/moment/moment.min.js"></script>
@@ -53,6 +53,13 @@
         <div class="application-description__line-content">Nettilukiossa opiskelet lukio-opintoja tutkintotavoitteisesti tavoitteenasi lukion päättötodistus ja/tai ylioppilastutkinto. Nettilukio on aikuislukio ja tarkoitettu yli 18-vuotiaille opiskelijoille. Alaikäisiä voidaan hyväksyä vain, jos haun taustalla on riittävät perusteet. Toisessa oppilaitoksessa opiskelevat ja yksittäisiä lukiokursseja suorittavat voivat ilmoittautua aineopiskelijaksi.</div>
       </header>
 
+      <header class="application-description__line form-section__field-container dependent" data-dependent-field="field-line" data-dependent-values="nettilukioov" style="display:none;">
+        <h1 class="application-description__line-header">
+          Olet hakemassa <span class="application-description__line-label--nettilukio">Nettilukioon (oppivelvolliset)</span>
+        </h1>
+        <div class="application-description__line-content">Nettilukiossa opiskelet lukio-opintoja tutkintotavoitteisesti tavoitteenasi lukion päättötodistus ja/tai ylioppilastutkinto. Nettilukio on aikuislukio ja tarkoitettu yli 18-vuotiaille opiskelijoille. Alaikäisiä voidaan hyväksyä vain, jos haun taustalla on riittävät perusteet. Toisessa oppilaitoksessa opiskelevat ja yksittäisiä lukiokursseja suorittavat voivat ilmoittautua aineopiskelijaksi.</div>
+      </header>
+
       <header class="application-description__line form-section__field-container dependent" data-dependent-field="field-line" data-dependent-values="nettipk" style="display:none;">
         <h1 class="application-description__line-header">
           Olet hakemassa <span class="application-description__line-label--nettiperuskoulu">nettiperuskouluun</span>
@@ -62,17 +69,17 @@
 
       <header class="application-description__line form-section__field-container dependent" data-dependent-field="field-line" data-dependent-values="aineopiskelu" style="display:none;">
         <h1 class="application-description__line-header">
-          Olet ilmoittautumassa <span class="application-description__line-label--aineopiskelu">Nettilukion aineopiskelijaksi</span>
+          Olet hakemassa <span class="application-description__line-label--aineopiskelu">Nettilukion aineopiskelijaksi</span>
         </h1>
         <div class="application-description__line-content">
           <p>Aineopiskelijana voit opiskella yksittäisiä lukion opintojaksoja. Opiskelu on maksullista.</p>
-          <p>Jos olet alle 18-vuotias tai sopimusoppilaitoksen opiskelija, tarkistamme tietosi Opetushallituksen Valpas-palvelusta ennen opiskelijaksi hyväksymistä. Oppivelvolliset voivat opiskella Nettilukiossa aineopiskelijana vain, jos asiasta on sovittu oman oppilaitoksen kanssa ja oppilaitos maksaa opiskelun.</p>
+          <p>Jos olet alle 20-vuotias sopimusoppilaitoksen opiskelija, tarkistamme tietosi Opetushallituksen Valpas-palvelusta ennen opiskelijaksi hyväksymistä.</p>
         </div>
       </header>
 
       <header class="application-description__line form-section__field-container dependent" data-dependent-field="field-line" data-dependent-values="aineopiskelupk" style="display:none;">
         <h1 class="application-description__line-header">
-          Olet ilmoittautumassa <span class="application-description__line-label--aineopiskelu">Nettiperuskoulun aineopiskelijaksi</span>
+          Olet hakemassa <span class="application-description__line-label--aineopiskelu">Nettiperuskoulun aineopiskelijaksi</span>
         </h1>
         <div class="application-description__line-content">
           <p>Aineopiskelijana voit opiskella yksittäisiä perusopetuksen opintojaksoja. Opiskelu on maksullista.</p>
@@ -82,9 +89,9 @@
 
       <header class="application-description__line form-section__field-container dependent" data-dependent-field="field-line" data-dependent-values="aikuislukio" style="display:none;">
         <h1 class="application-description__line-header">
-          Olet hakemassa <span class="application-description__line-label--aikuislukio">aikuislukioon</span>
+          Olet hakemassa Otavan Opiston <span class="application-description__line-label--aikuislukio">aikuislukioon</span>
         </h1>
-        <div class="application-description__line-content">Aikuislukiossa opiskelet koko lukion oppimäärän tavoitteenasi lukion päättötodistus ja/tai ylioppilastutkinto. Aikuislukiossa voit myös tehdä loppuun aiemmin kesken jääneet toisessa päivä- tai aikuislukiossa aloittamasi lukio-opinnot.</div>
+        <div class="application-description__line-content">Otavan Opiston aikuislukio toimii Mikkelin Otavassa, ja opinnot toteutetaan joustavasti lähi- ja etäopetusta yhdistellen. Voit suorittaa meillä koko aikuislukion oppimäärän (päättötodistus ja/tai ylioppilastutkinto) tai suorittaa loppuun aiemmin keskeytyneet lukio-opinnot.</div>
       </header>
 
       <header class="application-description__line form-section__field-container dependent" data-dependent-field="field-line" data-dependent-values="mk" style="display:none;">
@@ -103,21 +110,21 @@
           <p class="application-content__information-page-specific-summary">Klikkaa Lähetä-painiketta lomakkeen alaosassa kun olet täyttänyt tarvittavat tiedot.</p>
           <p><b>Huom!</b> Punaisella tähdellä merkityt kentät ovat pakollisia.</p>
         </div>
-        <div class="application-content__information-line-specific dependent" data-dependent-field="field-line" data-dependent-values="nettilukio" style="display:none;">
+        <div class="application-content__information-line-specific dependent" data-dependent-field="field-line" data-dependent-values="nettilukio,nettilukioov" style="display:none;">
           <p class="application-content__information-page-specific-summary">Saat sähköpostiisi automaattiviestin onnistuneesti lähetetystä hakemuksesta. Hakemus otetaan käsittelyyn viikon sisällä. Jos et viikon sisällä ole saanut vastausta hakemukseesi, tarkistathan sähköpostisi roskapostikansion ja ole tarvittaessa yhteydessä <a href="mailto:nettilukio@otavia.fi">nettilukio@otavia.fi</a>.</p>
-          <p>Mikäli sinulla on kysyttävää tai sinulla ei ole suomalaista henkilötunnusta, ota yhteyttä <a href="mailto:nettilukio@otavia.fi">nettilukio@otavia.fi</a>.</p>
+          <p>Mikäli sinulla on kysyttävää hakemuksesta, ota yhteyttä <a href="mailto:nettilukio@otavia.fi">nettilukio@otavia.fi</a>.</p>
         </div>
         <div class="application-content__information-line-specific dependent" data-dependent-field="field-line" data-dependent-values="nettipk,aineopiskelupk" style="display:none;">
-          <p>Mikäli sinulla on kysyttävää tai sinulla ei ole suomalaista henkilötunnusta, ota yhteyttä <a href="mailto:nettiperuskoulu@otavia.fi">nettiperuskoulu@otavia.fi</a>.</p>
+          <p>Mikäli sinulla on kysyttävää hakemuksesta, ota yhteyttä <a href="mailto:nettiperuskoulu@otavia.fi">nettiperuskoulu@otavia.fi</a>.</p>
         </div>
         <div class="application-content__information-line-specific dependent" data-dependent-field="field-line" data-dependent-values="aineopiskelu" style="display:none;">
-          <p>Mikäli sinulla on kysyttävää tai sinulla ei ole suomalaista henkilötunnusta, ota yhteyttä <a href="mailto:aineopiskelu@otavia.fi">aineopiskelu@otavia.fi</a>.</p>
+          <p>Mikäli sinulla on kysyttävää hakemuksesta, ota yhteyttä <a href="mailto:aineopiskelu@otavia.fi">aineopiskelu@otavia.fi</a>.</p>
         </div>
         <div class="application-content__information-line-specific dependent" data-dependent-field="field-line" data-dependent-values="mk" style="display:none;">
-          <p>Mikäli sinulla on kysyttävää, ota yhteyttä <a href="mailto:aikuistenperusopetus@otavanopisto.fi">aikuistenperusopetus@otavanopisto.fi</a>.</p>
+          <p>Mikäli sinulla on kysyttävää hakemuksesta, ota yhteyttä <a href="mailto:aikuistenperusopetus@otavanopisto.fi">aikuistenperusopetus@otavanopisto.fi</a>.</p>
         </div>
         <div class="application-content__information-line-specific dependent" data-dependent-field="field-line" data-dependent-values="aikuislukio" style="display:none;">
-          <p>Mikäli sinulla on kysyttävää tai sinulla ei ole suomalaista henkilötunnusta, ota yhteyttä <a href="mailto:aikuislukio@otavanopisto.fi">aikuislukio@otavanopisto.fi</a>.</p>
+          <p>Mikäli sinulla on kysyttävää hakemuksesta, ota yhteyttä <a href="mailto:aikuislukio@otavanopisto.fi">aikuislukio@otavanopisto.fi</a>.</p>
         </div>
       </section>
       <section class="application-content__form">

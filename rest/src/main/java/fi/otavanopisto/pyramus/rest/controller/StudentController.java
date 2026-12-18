@@ -28,6 +28,7 @@ import fi.otavanopisto.pyramus.dao.base.EmailDAO;
 import fi.otavanopisto.pyramus.dao.base.PersonDAO;
 import fi.otavanopisto.pyramus.dao.base.PhoneNumberDAO;
 import fi.otavanopisto.pyramus.dao.base.TagDAO;
+import fi.otavanopisto.pyramus.dao.courses.CourseStudentDAO;
 import fi.otavanopisto.pyramus.dao.grading.CourseAssessmentDAO;
 import fi.otavanopisto.pyramus.dao.grading.CourseAssessmentRequestDAO;
 import fi.otavanopisto.pyramus.dao.grading.CreditLinkDAO;
@@ -39,7 +40,6 @@ import fi.otavanopisto.pyramus.dao.students.StudentLodgingPeriodDAO;
 import fi.otavanopisto.pyramus.dao.students.StudentStudyPeriodDAO;
 import fi.otavanopisto.pyramus.dao.users.UserVariableDAO;
 import fi.otavanopisto.pyramus.domainmodel.base.Address;
-import fi.otavanopisto.pyramus.domainmodel.base.ContactType;
 import fi.otavanopisto.pyramus.domainmodel.base.ContactURL;
 import fi.otavanopisto.pyramus.domainmodel.base.ContactURLType;
 import fi.otavanopisto.pyramus.domainmodel.base.CourseModule;
@@ -137,6 +137,9 @@ public class StudentController {
   private CourseAssessmentDAO courseAssessmentDAO;
   
   @Inject
+  private CourseStudentDAO courseStudentDAO;
+  
+  @Inject
   private CourseAssessmentRequestDAO courseAssessmentRequestDAO;
 
   @Inject
@@ -179,6 +182,17 @@ public class StudentController {
     return student;
   }
 
+  /**
+   * Finds a Student by refId. Note: may return archived students.
+   * 
+   * @param refId
+   * @return
+   */
+  public Student findStudentByRefId(String refId) {
+    Student student = studentDAO.findByRefId(refId);
+    return student;
+  }
+
   public List<Student> listStudents() {
     List<Student> students = studentDAO.listAll();
     return students;
@@ -202,7 +216,7 @@ public class StudentController {
     return studentDAO.haveCommonCourses(staffMember, student);
   }
   
-  public List<Student> listStudentByPerson(Person person) {
+  public List<Student> listStudentsByPerson(Person person) {
     List<Student> students = studentDAO.listByPerson(person);
     return students;
   }
@@ -347,7 +361,7 @@ public class StudentController {
     return studentDAO.listBy(organizations, email, groups, archived, firstResult, maxResults);
   }
 
-  public Email addStudentEmail(Student student, ContactType contactType, String address, Boolean defaultAddress) throws UserEmailInUseException {
+  public Email addStudentEmail(Student student, String address, Boolean defaultAddress) throws UserEmailInUseException {
     // Trim the email address
     address = StringUtils.trim(address);
 
@@ -355,13 +369,14 @@ public class StudentController {
       throw new IllegalArgumentException("Email cannot be blank.");
     }
     
-    if (!UserUtils.isAllowedEmail(address, contactType, student.getPerson().getId()))
+    if (!UserUtils.isAllowedUniqueEmail(address, student.getPerson())) {
       throw new UserEmailInUseException();
+    }
     
-    return emailDAO.create(student.getContactInfo(), contactType, defaultAddress, address);
+    return emailDAO.create(student.getContactInfo(), defaultAddress, address);
   }
-  
-  public Email updateStudentEmail(Student student, Email email, ContactType contactType, String address, Boolean defaultAddress) throws UserEmailInUseException {
+
+  public Email updateStudentEmail(Student student, Email email, String address, Boolean defaultAddress) throws UserEmailInUseException {
     // Trim the email address
     address = StringUtils.trim(address);
 
@@ -369,31 +384,31 @@ public class StudentController {
       throw new IllegalArgumentException("Email cannot be blank.");
     }
     
-    if (!UserUtils.isAllowedEmail(address, contactType, student.getPerson().getId())) {
+    if (!UserUtils.isAllowedUniqueEmail(address, student.getPerson())) {
       throw new UserEmailInUseException();
     }
     
-    return emailDAO.update(email, contactType, defaultAddress, address);
+    return emailDAO.update(email, defaultAddress, address);
   }
   
   /* Address */
 
-  public Address addStudentAddress(Student student, ContactType contactType, Boolean defaultAddress, String name, String streetAddress, String postalCode, String city, String country) {
-    return addressDAO.create(student.getContactInfo(), contactType, name ,streetAddress, postalCode, city, country, defaultAddress);
+  public Address addStudentAddress(Student student, Boolean defaultAddress, String name, String streetAddress, String postalCode, String city, String country) {
+    return addressDAO.create(student.getContactInfo(), name, streetAddress, postalCode, city, country, defaultAddress);
   }
 
-  public Address updateStudentAddress(Address address, ContactType contactType, Boolean defaultAddress, String name, String streetAddress, String postalCode, String city, String country) {
-    return addressDAO.update(address, defaultAddress, contactType, name, streetAddress, postalCode, city, country);
+  public Address updateStudentAddress(Address address, Boolean defaultAddress, String name, String streetAddress, String postalCode, String city, String country) {
+    return addressDAO.update(address, defaultAddress, name, streetAddress, postalCode, city, country);
   }
 
   /* PhoneNumber */
 
-  public PhoneNumber addStudentPhoneNumber(Student student, ContactType contactType, String number, Boolean defaultNumber) {
-    return phoneNumberDAO.create(student.getContactInfo(), contactType, defaultNumber, number);
+  public PhoneNumber addStudentPhoneNumber(Student student, String number, Boolean defaultNumber) {
+    return phoneNumberDAO.create(student.getContactInfo(), defaultNumber, number);
   }
   
-  public PhoneNumber updateStudentPhoneNumber(PhoneNumber phoneNumber, ContactType contactType, String number, Boolean defaultNumber) {
-    return phoneNumberDAO.update(phoneNumber, contactType, defaultNumber, number);
+  public PhoneNumber updateStudentPhoneNumber(PhoneNumber phoneNumber, String number, Boolean defaultNumber) {
+    return phoneNumberDAO.update(phoneNumber, defaultNumber, number);
   }
   
   /* ContactURL */
@@ -428,14 +443,45 @@ public class StudentController {
   
   /* Course activity */
   
-  public CourseActivityInfo listCourseActivities(Student student, List<CourseStudent> courseStudents, boolean includeTransferCredits) {
+  public CourseActivityInfo listCourseActivities(Student student, List<Course> courses, boolean includeTransferCredits) {
     List<CourseActivity> courseActivities = new ArrayList<>();
-    List<CreditLink> linkedAssessments = creditLinkDAO.listByStudentAndType(student, CreditType.CourseAssessment); 
+    List<CreditLink> linkedAssessments = creditLinkDAO.listByStudentAndType(student, CreditType.CourseAssessment);
+    
+    // Jos emme ole kiinnostuneet tietyistä kursseista, listaa opiskelijan kaikki kurssit + siirtosuorituskurssit
+    
+    if (courses == null || courses.isEmpty()) {
+      List<CourseStudent> courseStudents = courseStudentDAO.listByStudent(student);
+      for (CourseStudent courseStudent : courseStudents) {
+        Course course = courses.stream().filter(c -> c.getId().equals(courseStudent.getCourse().getId())).findFirst().orElse(null);
+        if (course == null) {
+          courses.add(courseStudent.getCourse());
+        }
+      }
+      for (CreditLink creditLink : linkedAssessments) {
+        CourseAssessment courseAssessment = (CourseAssessment) creditLink.getCredit();
+        Course course = courses.stream().filter(c -> c.getId().equals(courseAssessment.getCourseStudent().getCourse().getId())).findFirst().orElse(null);
+        if (course == null) {
+          courses.add(courseAssessment.getCourseStudent().getCourse());
+        }
+      }
+    }
     
     // Go through the courses
     
-    for (CourseStudent courseStudent : courseStudents) {
-      Course course = courseStudent.getCourse();
+    for (Course course : courses) {
+      CourseStudent courseStudent = courseStudentDAO.findByCourseAndStudent(course, student);
+      if (courseStudent == null) {
+        for (CreditLink creditLink : linkedAssessments) {
+          CourseAssessment courseAssessment = (CourseAssessment) creditLink.getCredit();
+          if (course.getId().equals(courseAssessment.getCourseStudent().getCourse().getId())) {
+            courseStudent = courseAssessment.getCourseStudent();
+            break;
+          }
+        }
+        if (courseStudent == null) {
+          continue;
+        }
+      }
       CourseAssessmentRequest request = courseAssessmentRequestDAO.findLatestByCourseStudent(courseStudent);
       
       // Course basic information
@@ -497,7 +543,7 @@ public class StudentController {
             .filter(creditLink -> course.getId().equals(((CourseAssessment) creditLink.getCredit()).getCourseStudent().getCourse().getId()))
             .findAny()
             .orElse(null);
-        if (linkedAssessment != null) {
+        if (linkedAssessment != null && linkedAssessment.getCredit().getGrade() != null) {
           assessment.setText(((CourseAssessment) linkedAssessment.getCredit()).getVerbalAssessment());
           assessment.setGrade(((CourseAssessment) linkedAssessment.getCredit()).getGrade().getName());
           assessment.setPassingGrade(((CourseAssessment) linkedAssessment.getCredit()).getGrade().getPassingGrade());
@@ -542,7 +588,7 @@ public class StudentController {
         
       }
       courseActivities.add(courseActivity);
-    }    
+    }
 
     // Optionally include transfer credits as well
     
@@ -760,5 +806,10 @@ public class StudentController {
   public StudentCard updateStudentCardActive(StudentCard studentCard, StudentCardActivity activity, Date cancellationDate) {
     return studentCardDAO.updateActive(studentCard, activity, cancellationDate);
   }
+
+  public List<Student> atomiSearch(Collection<Organization> organizations, String ssn, String lastName, StudyProgramme studyProgramme, Set<String> studentRefIds, Date graduationDateStart, Date graduationDateEnd, Integer firstResult, Integer maxResults) {
+    return studentDAO.listBy(organizations, ssn, lastName, studyProgramme, studentRefIds, graduationDateStart, graduationDateEnd, firstResult, maxResults);
+  }
+  
 }
 

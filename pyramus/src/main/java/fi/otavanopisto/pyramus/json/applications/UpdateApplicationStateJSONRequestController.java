@@ -103,7 +103,6 @@ public class UpdateApplicationStateJSONRequestController extends JSONRequestCont
           String applicantName = String.format("%s %s", getFormValue(formData, "field-first-names"), getFormValue(formData, "field-last-name"));
           String email = getFormValue(formData, "field-email");
           String nickname = getFormValue(formData, "field-nickname");
-          boolean underageApplicant = ApplicationUtils.isUnderage(application);
 
           // Make sure we have application signatures and school approval
           
@@ -117,10 +116,13 @@ public class UpdateApplicationStateJSONRequestController extends JSONRequestCont
 
           OnnistuuClient onnistuuClient = OnnistuuClient.getInstance();
           
-          // 1430: For underage applicants, only create the acceptance PDF
+          boolean underageApplicant = ApplicationUtils.isUnderage(formData);
           
           byte[] applicantDocument = null;
-          if (ApplicationUtils.isUnderage(application)) {
+          
+          // Alaikäiset aikuisten perusopetus tai nettiperuskoulu: luo hyväksymisasiakirja mutta älä lisää Onnistuu-palveluun, koska paikka otetaan aina vastaan käsin
+          
+          if (underageApplicant && StringUtils.equalsAny(line, ApplicationUtils.LINE_NETTIPK, ApplicationUtils.LINE_MK)) {
             applicantDocument = ApplicationUtils.generateApplicantSignatureDocument(
                 requestContext.getRequest(),
                 application.getId(),
@@ -147,7 +149,7 @@ public class UpdateApplicationStateJSONRequestController extends JSONRequestCont
             // Create and attach acceptance PDF to Onnistuu document (if not done before)
 
             if (applicationSignatures.getApplicantDocumentState() == ApplicationSignatureState.DOCUMENT_CREATED) {
-              applicantDocument = ApplicationUtils.generateApplicantSignatureDocument(requestContext.getRequest(), application.getId(), line, applicantName, email, false);
+              applicantDocument = ApplicationUtils.generateApplicantSignatureDocument(requestContext.getRequest(), application.getId(), line, applicantName, email, underageApplicant);
               onnistuuClient.addPdf(documentId, applicantDocument);
               applicationSignatures = applicationSignaturesDAO.updateApplicantDocument(applicationSignatures, documentId, null, null,
                   ApplicationSignatureState.PDF_UPLOADED);
@@ -185,15 +187,16 @@ public class UpdateApplicationStateJSONRequestController extends JSONRequestCont
           String subject = IOUtils.toString(requestContext.getServletContext().getResourceAsStream(
               String.format("/templates/applications/mails/mail-accept-study-place-%s-subject.txt", application.getLine())), "UTF-8");
 
-          String content = null;
-          if (underageApplicant) {
+          String content;
+          if (underageApplicant && StringUtils.equalsAny(line, ApplicationUtils.LINE_NETTIPK, ApplicationUtils.LINE_MK)) {
             content = IOUtils.toString(requestContext.getServletContext().getResourceAsStream(
-                "/templates/applications/mails/mail-accept-study-place-" + line  + "-underage.html"), "UTF-8");
-            content = String.format(content,
-                nickname,
-                staffMember.getFullName());
+                "/templates/applications/mails/mail-accept-study-place-" + line + "-underage.html"), "UTF-8");
+            content = String.format(content, nickname, staffMember.getFullName());
           }
           else {
+            content = IOUtils.toString(requestContext.getServletContext().getResourceAsStream(
+                "/templates/applications/mails/mail-accept-study-place-" + line + ".html"), "UTF-8");
+
             StringBuilder signUpUrl = new StringBuilder();
             signUpUrl.append(requestContext.getRequest().getScheme());
             signUpUrl.append("://");
@@ -203,12 +206,7 @@ public class UpdateApplicationStateJSONRequestController extends JSONRequestCont
             signUpUrl.append("/applications/accept.page?application=");
             signUpUrl.append(application.getApplicationId());
 
-            content = IOUtils.toString(requestContext.getServletContext().getResourceAsStream(
-                "/templates/applications/mails/mail-accept-study-place-" + line + ".html"), "UTF-8");
-            content = String.format(content,
-                nickname,
-                signUpUrl.toString(),
-                staffMember.getFullName());
+            content = String.format(content, nickname, signUpUrl.toString(), staffMember.getFullName());
           }
           
           // Send mail to applicant

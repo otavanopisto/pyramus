@@ -1,8 +1,10 @@
 package fi.otavanopisto.pyramus.dao.base;
 
-import java.util.Calendar;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
@@ -18,10 +20,11 @@ import fi.otavanopisto.pyramus.domainmodel.base.MagicKey_;
 @Stateless
 public class MagicKeyDAO extends PyramusEntityDAO<MagicKey> {
 
-  public MagicKey create(String name, MagicKeyScope scope) {
+  public MagicKey create(MagicKeyScope scope) {
     EntityManager entityManager = getEntityManager();
 
     Date now = new Date(System.currentTimeMillis());
+    String name = UUID.randomUUID().toString();
 
     MagicKey magicKey = new MagicKey();
     magicKey.setCreated(now);
@@ -47,20 +50,6 @@ public class MagicKeyDAO extends PyramusEntityDAO<MagicKey> {
     return getSingleResult(entityManager.createQuery(criteria));
   }
   
-  public MagicKey findByApplicationScope() {
-    EntityManager entityManager = getEntityManager(); 
-    
-    CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
-    CriteriaQuery<MagicKey> criteria = criteriaBuilder.createQuery(MagicKey.class);
-    Root<MagicKey> root = criteria.from(MagicKey.class);
-    criteria.select(root);
-    criteria.where(
-        criteriaBuilder.equal(root.get(MagicKey_.scope), MagicKeyScope.APPLICATION)
-    );
-    
-    return getSingleResult(entityManager.createQuery(criteria));
-  }
-
   public MagicKey updateName(MagicKey magicKey, String name) {
     EntityManager entityManager = getEntityManager(); 
     
@@ -72,11 +61,8 @@ public class MagicKeyDAO extends PyramusEntityDAO<MagicKey> {
   }
   
   public void deleteDeprecatedMagicKeys() {
-    // TODO: Not a DAO method
-    Calendar c = Calendar.getInstance();
-    c.setTime(new Date());
-    c.roll(Calendar.DATE, -1);
-
+    Date threshold = Date.from(Instant.now().minus(MagicKey.LIFETIME).minus(Duration.ofMinutes(1)));
+    
     EntityManager entityManager = getEntityManager(); 
     
     CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
@@ -85,7 +71,7 @@ public class MagicKeyDAO extends PyramusEntityDAO<MagicKey> {
     criteria.select(root);
     criteria.where(
         criteriaBuilder.and(
-          criteriaBuilder.lessThan(root.get(MagicKey_.created), c.getTime()),
+          criteriaBuilder.lessThan(root.get(MagicKey_.created), threshold),
           criteriaBuilder.equal(root.get(MagicKey_.scope), MagicKeyScope.REQUEST)
         )
     );
@@ -93,7 +79,7 @@ public class MagicKeyDAO extends PyramusEntityDAO<MagicKey> {
     List<MagicKey> deprecatedMagicKeys = entityManager.createQuery(criteria).getResultList();
     
     for (MagicKey deprecatedMagicKey : deprecatedMagicKeys) {
-      super.delete(deprecatedMagicKey);
+      delete(deprecatedMagicKey);
     }
   }
 

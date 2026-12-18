@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.hibernate.search.backend.lucene.LuceneExtension;
 import org.hibernate.search.backend.lucene.search.query.LuceneSearchResult;
 import org.hibernate.search.mapper.orm.Search;
@@ -17,8 +17,6 @@ import org.hibernate.search.mapper.orm.session.SearchSession;
 import fi.otavanopisto.pyramus.dao.PyramusEntityDAO;
 import fi.otavanopisto.pyramus.domainmodel.base.ContactInfo;
 import fi.otavanopisto.pyramus.domainmodel.base.ContactInfo_;
-import fi.otavanopisto.pyramus.domainmodel.base.ContactType;
-import fi.otavanopisto.pyramus.domainmodel.base.ContactType_;
 import fi.otavanopisto.pyramus.domainmodel.base.Email;
 import fi.otavanopisto.pyramus.domainmodel.base.Email_;
 import fi.otavanopisto.pyramus.domainmodel.base.Language;
@@ -98,7 +96,7 @@ public class PersonDAO extends PyramusEntityDAO<Person> {
     personUpdatedEvent.fire(new PersonUpdatedEvent(person.getId()));
   }
   
-  public Person findByUniqueEmail(String email){
+  public Person findByUniqueEmail(String email) {
     EntityManager entityManager = getEntityManager(); 
     
     CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
@@ -107,14 +105,12 @@ public class PersonDAO extends PyramusEntityDAO<Person> {
     ListJoin<Person, User> userJoin = root.join(Person_.users);
     Join<User, ContactInfo> contactInfoJoin = userJoin.join(User_.contactInfo);
     ListJoin<ContactInfo, Email> emailJoin = contactInfoJoin.join(ContactInfo_.emails);
-    Join<Email, ContactType> contactTypeJoin = emailJoin.join(Email_.contactType);
     
     criteria.select(root);
     criteria.where(
         criteriaBuilder.and(
             criteriaBuilder.equal(emailJoin.get(Email_.address), email),
-            criteriaBuilder.equal(userJoin.get(User_.archived), Boolean.FALSE),
-            criteriaBuilder.equal(contactTypeJoin.get(ContactType_.nonUnique), Boolean.FALSE)
+            criteriaBuilder.equal(userJoin.get(User_.archived), Boolean.FALSE)
         )
     ).distinct(true);
     
@@ -130,6 +126,20 @@ public class PersonDAO extends PyramusEntityDAO<Person> {
     return person;
   }
   
+  public Person findByRefId(String refId) {
+    EntityManager entityManager = getEntityManager(); 
+    
+    CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
+    CriteriaQuery<Person> criteria = criteriaBuilder.createQuery(Person.class);
+    Root<Person> root = criteria.from(Person.class);
+    
+    criteria
+      .select(root)
+      .where(criteriaBuilder.equal(root.get(Person_.refId), refId));
+    
+    return getSingleResult(entityManager.createQuery(criteria));
+  }
+
   /**
    * Returns an abstract student with the given social security number.
    * 
@@ -215,7 +225,9 @@ public class PersonDAO extends PyramusEntityDAO<Person> {
         "students.contactInfo.emails.address",
         "students.tags.text",
         "students.person.koskiPersonOID",
-        "students.koskiStudentOIDs"
+        "students.koskiStudentOIDs",
+        "students.refId",
+        "students.person.refId"
     };
     
     final String[] staffMemberQueryFields = { 
@@ -223,7 +235,9 @@ public class PersonDAO extends PyramusEntityDAO<Person> {
         "staffMember.lastName",
         "staffMember.title",
         "staffMember.contactInfo.emails.address",
-        "staffMember.tags.text"
+        "staffMember.tags.text",
+        "staffMember.refId",
+        "staffMember.person.refId"
     };
     
     LuceneSearchResult<Person> fetch = session

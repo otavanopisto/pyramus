@@ -1,11 +1,13 @@
 package fi.otavanopisto.pyramus.rest.model;
 
+import java.time.OffsetDateTime;
+
 public class UserContact {
 
   public UserContact() {
   }
 
-  public UserContact(Long id, String name, String phoneNumber, String email, String streetAddress, String postalCode, String city, String country, String contactType, boolean defaultContact) {
+  public UserContact(Long id, String name, String phoneNumber, String email, String streetAddress, String postalCode, String city, String country, String contactType, boolean defaultContact, Boolean allowStudyDiscussions, OffsetDateTime allowStudyDiscussionsModified) {
     this.id = id;
     this.name = name;
     this.phoneNumber = phoneNumber;
@@ -16,6 +18,8 @@ public class UserContact {
     this.country = country;
     this.contactType = contactType;
     this.defaultContact = defaultContact;
+    this.allowStudyDiscussions = allowStudyDiscussions;
+    this.allowStudyDiscussionsModified = allowStudyDiscussionsModified;
   }
 
   public Long getId() {
@@ -98,6 +102,22 @@ public class UserContact {
     this.defaultContact = defaultContact;
   }
 
+  public Boolean getAllowStudyDiscussions() {
+    return allowStudyDiscussions;
+  }
+
+  public void setAllowStudyDiscussions(Boolean allowStudyDiscussions) {
+    this.allowStudyDiscussions = allowStudyDiscussions;
+  }
+
+  public OffsetDateTime getAllowStudyDiscussionsModified() {
+    return allowStudyDiscussionsModified;
+  }
+
+  public void setAllowStudyDiscussionsModified(OffsetDateTime allowStudyDiscussionsModified) {
+    this.allowStudyDiscussionsModified = allowStudyDiscussionsModified;
+  }
+
   private Long id;
   private String name;
   private String phoneNumber;
@@ -108,4 +128,6 @@ public class UserContact {
   private String country;
   private String contactType;
   private boolean defaultContact;
+  private Boolean allowStudyDiscussions;
+  private OffsetDateTime allowStudyDiscussionsModified;
 }

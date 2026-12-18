@@ -1,10 +1,12 @@
 package fi.otavanopisto.pyramus.rest;
 
 import java.time.OffsetDateTime;
+import java.util.Collections;
 import java.util.Date;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -12,6 +14,7 @@ import java.util.stream.Collectors;
 import jakarta.ejb.Stateful;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -33,6 +36,7 @@ import fi.otavanopisto.pyramus.dao.matriculation.MatriculationExamEnrollmentChan
 import fi.otavanopisto.pyramus.dao.matriculation.MatriculationExamEnrollmentDAO;
 import fi.otavanopisto.pyramus.dao.matriculation.MatriculationExamSubjectSettingsDAO;
 import fi.otavanopisto.pyramus.dao.matriculation.MatriculationGradeDAO;
+import fi.otavanopisto.pyramus.dao.matriculation.MatriculationPersonFlagDAO;
 import fi.otavanopisto.pyramus.dao.students.StudentDAO;
 import fi.otavanopisto.pyramus.domainmodel.matriculation.DegreeType;
 import fi.otavanopisto.pyramus.domainmodel.matriculation.MatriculationExam;
@@ -41,6 +45,7 @@ import fi.otavanopisto.pyramus.domainmodel.matriculation.MatriculationExamEnroll
 import fi.otavanopisto.pyramus.domainmodel.matriculation.MatriculationExamEnrollmentChangeLog;
 import fi.otavanopisto.pyramus.domainmodel.matriculation.MatriculationExamEnrollmentDegreeStructure;
 import fi.otavanopisto.pyramus.domainmodel.matriculation.MatriculationGrade;
+import fi.otavanopisto.pyramus.domainmodel.matriculation.MatriculationPersonFlag;
 import fi.otavanopisto.pyramus.domainmodel.matriculation.SchoolType;
 import fi.otavanopisto.pyramus.domainmodel.students.Student;
 import fi.otavanopisto.pyramus.domainmodel.students.StudentStudyPeriodType;
@@ -48,17 +53,19 @@ import fi.otavanopisto.pyramus.domainmodel.users.Role;
 import fi.otavanopisto.pyramus.domainmodel.users.StaffMember;
 import fi.otavanopisto.pyramus.domainmodel.users.StudentParent;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
-import fi.otavanopisto.pyramus.framework.DateUtils;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamAttendanceStatus;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamEnrollmentChangeLogType;
+import fi.otavanopisto.pyramus.matriculation.MatriculationExamEnrollmentFlag;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamEnrollmentState;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamGrade;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamListFilter;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamTerm;
+import fi.otavanopisto.pyramus.rest.annotation.AuthScope;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit.Handling;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit.Style;
 import fi.otavanopisto.pyramus.rest.controller.CommonController;
+import fi.otavanopisto.pyramus.rest.controller.MatriculationController;
 import fi.otavanopisto.pyramus.rest.controller.MatriculationEligibilityController;
 import fi.otavanopisto.pyramus.rest.controller.StudentController;
 import fi.otavanopisto.pyramus.rest.controller.StudentMatriculationEligibilityResultOPS2021;
@@ -70,6 +77,7 @@ import fi.otavanopisto.pyramus.rest.model.StudentMatriculationEligibilityOPS2021
 import fi.otavanopisto.pyramus.rest.security.RESTSecurity;
 import fi.otavanopisto.pyramus.rest.util.PyramusRestUtils;
 import fi.otavanopisto.pyramus.security.impl.SessionController;
+import fi.otavanopisto.pyramus.util.DateUtils;
 import fi.otavanopisto.security.LoggedIn;
 
 @Path("/matriculation")
@@ -77,6 +85,7 @@ import fi.otavanopisto.security.LoggedIn;
 @Consumes(MediaType.APPLICATION_JSON)
 @Stateful
 @RequestScoped
+@AuthScope(AuthScope.LEGACY)
 public class MatriculationRESTService extends AbstractRESTService {
 
   @Inject
@@ -91,6 +100,9 @@ public class MatriculationRESTService extends AbstractRESTService {
   @Inject
   private RESTSecurity restSecurity;
 
+  @Inject
+  private MatriculationController matriculationController;
+  
   @Inject
   private MatriculationExamDAO matriculationExamDao;
 
@@ -107,6 +119,9 @@ public class MatriculationRESTService extends AbstractRESTService {
   private MatriculationExamSubjectSettingsDAO matriculationExamSubjectSettingsDAO;
   
   @Inject
+  private MatriculationPersonFlagDAO matriculationPersonFlagDAO;
+
+  @Inject
   private StudentDAO studentDao;
 
   @Inject
@@ -120,6 +135,9 @@ public class MatriculationRESTService extends AbstractRESTService {
 
   @Inject
   private ObjectFactory objectFactory;
+  
+  @Inject
+  private HttpServletRequest servletRequest;
 
   @Path("/eligibility")
   @GET
@@ -299,6 +317,9 @@ public class MatriculationRESTService extends AbstractRESTService {
       // Make a log entry for state change with new state
       matriculationExamEnrollmentChangeLogDAO.create(examEnrollment, loggedUser, MatriculationExamEnrollmentChangeLogType.STATE_CHANGED, newState, null);
 
+      // Send a notification on state change
+      matriculationController.sendNotificationOnStateChange(servletRequest, examEnrollment);
+      
       return Response.ok(restModel(examEnrollment)).build();
     }
   }
@@ -389,12 +410,23 @@ public class MatriculationRESTService extends AbstractRESTService {
       }
       
       /*
-       * Validate term and year. For finished and planned attendances they just need to exist,
-       * while for enrolled they either need to match the exam's term and year or need to be null,
-       * in which case they will be set to the exam's values automatically.
+       * Validate term and year. For enrolled attendances they either need to match the 
+       * exam's term and year or need to be null in which case they will be set to the 
+       * exam's values automatically. For planned attendances they need to exist. For
+       * finished attendances they need to exist or they may both be null.
        */
       switch (attendance.getStatus()) {
         case FINISHED:
+          if (attendance.getTerm() != null || attendance.getYear() != null) {
+            if (attendance.getTerm() == null) {
+              return Response.status(Status.BAD_REQUEST).entity("Attendance missing term").build();
+            }
+            if (attendance.getYear() == null) {
+              return Response.status(Status.BAD_REQUEST).entity("Attendance missing year").build();
+            }
+          }
+        break;
+        
         case PLANNED:
           if (attendance.getTerm() == null) {
             return Response.status(Status.BAD_REQUEST).entity("Attendance missing term").build();
@@ -440,7 +472,9 @@ public class MatriculationRESTService extends AbstractRESTService {
           student,
           enrollmentState,
           MatriculationExamEnrollmentDegreeStructure.valueOf(enrollment.getDegreeStructure()),
-          new Date());
+          new Date(),
+          enrollment.getOpintopolkuUrl()
+        );
   
         matriculationExamEnrollmentChangeLogDAO.create(enrollmentEntity, student, MatriculationExamEnrollmentChangeLogType.ENROLLMENT_CREATED, null, null);
         
@@ -463,6 +497,9 @@ public class MatriculationRESTService extends AbstractRESTService {
             attendance.getFunding(),
             attendance.getGrade());
         }
+        
+        // Send notification about the new enrollment
+        matriculationController.sendNotificationOnStateChange(servletRequest, enrollmentEntity);
       }
       else {
         /*
@@ -483,7 +520,9 @@ public class MatriculationRESTService extends AbstractRESTService {
           enrollment.getMessage(),
           enrollment.isCanPublishName(),
           student,
-          MatriculationExamEnrollmentDegreeStructure.valueOf(enrollment.getDegreeStructure()));
+          MatriculationExamEnrollmentDegreeStructure.valueOf(enrollment.getDegreeStructure()),
+          enrollment.getOpintopolkuUrl()
+        );
   
         if (enrollmentState != enrollmentEntity.getState()) {
           changeLogNewState = enrollmentState;
@@ -545,6 +584,11 @@ public class MatriculationRESTService extends AbstractRESTService {
         
         for (int i = storedAttendances.size() - 1; i >= 0; i--) {
           matriculationExamAttendanceDao.delete(storedAttendances.get(i));
+        }
+        
+        // Send notification about the modification if the state changed
+        if (changeLogNewState != null) {
+          matriculationController.sendNotificationOnStateChange(servletRequest, enrollmentEntity);
         }
       }
     } catch (IllegalArgumentException ex) {
@@ -651,6 +695,9 @@ public class MatriculationRESTService extends AbstractRESTService {
   }
 
   private fi.otavanopisto.pyramus.rest.model.MatriculationExamEnrollment restModel(MatriculationExamEnrollment examEnrollment) {
+    List<MatriculationPersonFlag> personFlags = matriculationPersonFlagDAO.listByPerson(examEnrollment.getStudent().getPerson());
+    Set<MatriculationExamEnrollmentFlag> flags = personFlags != null ? personFlags.stream().map(MatriculationPersonFlag::getFlag).collect(Collectors.toSet()) : Collections.emptySet();
+
     fi.otavanopisto.pyramus.rest.model.MatriculationExamEnrollment result = new fi.otavanopisto.pyramus.rest.model.MatriculationExamEnrollment();
     OffsetDateTime enrollmentDate = null;
     
@@ -671,6 +718,8 @@ public class MatriculationRESTService extends AbstractRESTService {
     result.setState(matriculationEligibilityController.translateState(examEnrollment.getState()));
     result.setEnrollmentDate(enrollmentDate);
     result.setDegreeStructure(examEnrollment.getDegreeStructure() != null ? examEnrollment.getDegreeStructure().name() : null);
+    result.setOpintopolkuUrl(examEnrollment.getOpintopolkuUrl());
+    result.setFlags(flags);
     
     List<MatriculationExamAttendance> attendances = matriculationExamAttendanceDao.listByEnrollment(examEnrollment);
     

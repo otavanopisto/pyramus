@@ -5,6 +5,7 @@ import java.io.PrintWriter;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.transaction.UserTransaction;
 
 import org.apache.commons.lang.StringUtils;
 
@@ -25,8 +26,8 @@ public class JSONRequestContext extends RequestContext {
    * @param servletResponse The servlet response, passed to RequestContext constructor
    * @param servletContext The servlet context, passed to RequestContext constructor
    */
-  public JSONRequestContext(RequestDispatchContext dispatchContext, HttpServletRequest servletRequest, HttpServletResponse servletResponse, ServletContext servletContext) {
-    super(dispatchContext, servletRequest, servletResponse, servletContext);
+  public JSONRequestContext(RequestDispatchContext dispatchContext, HttpServletRequest servletRequest, HttpServletResponse servletResponse, ServletContext servletContext, UserTransaction transaction) {
+    super(dispatchContext, servletRequest, servletResponse, servletContext, transaction);
   }
 
   /**

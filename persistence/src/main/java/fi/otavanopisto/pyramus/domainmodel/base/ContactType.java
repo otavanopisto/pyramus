@@ -6,7 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.TableGenerator;
-import jakarta.persistence.Transient;
 import jakarta.persistence.Version;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -49,24 +48,6 @@ public class ContactType implements ArchivableEntity {
     return version;
   }
 
-  /**
-   * Returns true if the Contact Type needs to have unique email values.
-   * 
-   * @return true if the Contact Type needs to have unique email values
-   */
-  @Transient
-  public boolean isUniqueEmails() {
-    return !Boolean.TRUE.equals(getNonUnique());
-  }
-  
-  public Boolean getNonUnique() {
-    return nonUnique;
-  }
-
-  public void setNonUnique(Boolean nonUnique) {
-    this.nonUnique = nonUnique;
-  }
-
   @Id 
   @DocumentId
   @GeneratedValue(strategy=GenerationType.TABLE, generator="ContactType")  
@@ -78,11 +59,6 @@ public class ContactType implements ArchivableEntity {
   @Column (nullable = false)
   @FullTextField
   private String name;
-
-  @NotNull
-  @Column (nullable = false)
-  @GenericField
-  private Boolean nonUnique = Boolean.FALSE;
 
   @NotNull
   @Column (nullable = false)

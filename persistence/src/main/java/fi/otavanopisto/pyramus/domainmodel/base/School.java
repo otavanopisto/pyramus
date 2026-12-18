@@ -1,6 +1,8 @@
 package fi.otavanopisto.pyramus.domainmodel.base;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import org.hibernate.annotations.Cache;
@@ -30,7 +32,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToOne;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.TableGenerator;
 import jakarta.persistence.Transient;
@@ -93,14 +94,14 @@ public class School implements ArchivableEntity {
     return archived;
   }
 
-  public void setContactInfo(ContactInfo contactInfo) {
-    this.contactInfo = contactInfo;
+  public List<TypedContactInfo> getContactInfos() {
+    return contactInfos;
   }
 
-  public ContactInfo getContactInfo() {
-    return contactInfo;
+  public void setContactInfos(List<TypedContactInfo> contactInfos) {
+    this.contactInfos = contactInfos;
   }
-  
+
   public Set<Tag> getTags() {
     return tags;
   }
@@ -190,11 +191,11 @@ public class School implements ArchivableEntity {
   @JoinColumn (name = "studentGroup")
   private StudentGroup studentGroup;
   
-  @OneToOne (fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-  @JoinColumn (name="contactInfo")
+  @ManyToMany (fetch = FetchType.LAZY, cascade = CascadeType.ALL) // TODO orphan removal?
+  @JoinTable (name = "__SchoolContactInfos", joinColumns = @JoinColumn(name = "school"), inverseJoinColumns = @JoinColumn(name = "typedContactInfo"))
   @IndexedEmbedded
   @IndexingDependency(reindexOnUpdate = ReindexOnUpdate.SHALLOW)
-  private ContactInfo contactInfo;
+  private List<TypedContactInfo> contactInfos = new ArrayList<>();
 
   @NotNull
   @Column (nullable = false)

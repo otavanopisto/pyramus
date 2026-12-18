@@ -4,10 +4,12 @@ import java.io.IOException;
 import java.util.Date;
 import java.util.List;
 
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 
 import fi.internetix.smvc.SmvcRuntimeException;
 import fi.internetix.smvc.controllers.JSONRequestContext;
+import fi.otavanopisto.pyramus.PyramusConsts;
 import fi.otavanopisto.pyramus.dao.DAOFactory;
 import fi.otavanopisto.pyramus.dao.base.AddressDAO;
 import fi.otavanopisto.pyramus.dao.base.ContactInfoDAO;
@@ -15,6 +17,7 @@ import fi.otavanopisto.pyramus.dao.base.EmailDAO;
 import fi.otavanopisto.pyramus.dao.base.PersonDAO;
 import fi.otavanopisto.pyramus.dao.base.PhoneNumberDAO;
 import fi.otavanopisto.pyramus.dao.base.StudyProgrammeDAO;
+import fi.otavanopisto.pyramus.dao.base.UserAdditionalContactInfoDAO;
 import fi.otavanopisto.pyramus.dao.file.StudentFileDAO;
 import fi.otavanopisto.pyramus.dao.grading.CourseAssessmentDAO;
 import fi.otavanopisto.pyramus.dao.grading.CreditLinkDAO;
@@ -25,6 +28,7 @@ import fi.otavanopisto.pyramus.dao.users.UserVariableDAO;
 import fi.otavanopisto.pyramus.domainmodel.TSB;
 import fi.otavanopisto.pyramus.domainmodel.base.Address;
 import fi.otavanopisto.pyramus.domainmodel.base.Curriculum;
+import fi.otavanopisto.pyramus.domainmodel.base.EducationType;
 import fi.otavanopisto.pyramus.domainmodel.base.Email;
 import fi.otavanopisto.pyramus.domainmodel.base.Language;
 import fi.otavanopisto.pyramus.domainmodel.base.Municipality;
@@ -33,6 +37,7 @@ import fi.otavanopisto.pyramus.domainmodel.base.Person;
 import fi.otavanopisto.pyramus.domainmodel.base.PhoneNumber;
 import fi.otavanopisto.pyramus.domainmodel.base.School;
 import fi.otavanopisto.pyramus.domainmodel.base.StudyProgramme;
+import fi.otavanopisto.pyramus.domainmodel.base.UserAdditionalContactInfo;
 import fi.otavanopisto.pyramus.domainmodel.file.StudentFile;
 import fi.otavanopisto.pyramus.domainmodel.grading.CourseAssessment;
 import fi.otavanopisto.pyramus.domainmodel.grading.CreditLink;
@@ -55,6 +60,7 @@ public class CopyStudentStudyProgrammeJSONRequestController extends JSONRequestC
     StudentDAO studentDAO = DAOFactory.getInstance().getStudentDAO();
     AddressDAO addressDAO = DAOFactory.getInstance().getAddressDAO();
     ContactInfoDAO contactInfoDAO = DAOFactory.getInstance().getContactInfoDAO();
+    UserAdditionalContactInfoDAO additionalContactInfoDAO = DAOFactory.getInstance().getStudentAdditionalContactInfoDAO();
     EmailDAO emailDAO = DAOFactory.getInstance().getEmailDAO();
     PhoneNumberDAO phoneNumberDAO = DAOFactory.getInstance().getPhoneNumberDAO();
     CreditLinkDAO creditLinkDAO = DAOFactory.getInstance().getCreditLinkDAO();
@@ -89,6 +95,7 @@ public class CopyStudentStudyProgrammeJSONRequestController extends JSONRequestC
     Boolean linkCredits = requestContext.getBoolean("linkCredits");
     Boolean setAsDefaultUser = requestContext.getBoolean("setAsDefaultUser");
     Boolean moveFiles = requestContext.getBoolean("moveFiles");
+    Boolean copySubjectChoices = requestContext.getBoolean("copySubjectChoices");
     
     Person person = oldStudent.getPerson();
     String firstName = oldStudent.getFirstName();
@@ -136,7 +143,7 @@ public class CopyStudentStudyProgrammeJSONRequestController extends JSONRequestC
     List<Address> addresses = oldStudent.getContactInfo().getAddresses();
     for (int i = 0; i < addresses.size(); i++) {
       Address add = addresses.get(i);
-      addressDAO.create(newStudent.getContactInfo(), add.getContactType(), add.getName(), add.getStreetAddress(), add.getPostalCode(), add.getCity(),
+      addressDAO.create(newStudent.getContactInfo(), add.getName(), add.getStreetAddress(), add.getPostalCode(), add.getCity(),
           add.getCountry(), add.getDefaultAddress());
     }
 
@@ -145,7 +152,7 @@ public class CopyStudentStudyProgrammeJSONRequestController extends JSONRequestC
     List<Email> emails = oldStudent.getContactInfo().getEmails();
     for (int i = 0; i < emails.size(); i++) {
       Email email = emails.get(i);
-      emailDAO.create(newStudent.getContactInfo(), email.getContactType(), email.getDefaultAddress(), email.getAddress());
+      emailDAO.create(newStudent.getContactInfo(), email.getDefaultAddress(), email.getAddress());
     }
     
     // Phone numbers
@@ -153,9 +160,44 @@ public class CopyStudentStudyProgrammeJSONRequestController extends JSONRequestC
     List<PhoneNumber> phoneNumbers = oldStudent.getContactInfo().getPhoneNumbers();
     for (int i = 0; i < phoneNumbers.size(); i++) {
       PhoneNumber phoneNumber = phoneNumbers.get(i);
-      phoneNumberDAO.create(newStudent.getContactInfo(), phoneNumber.getContactType(), phoneNumber.getDefaultNumber(), phoneNumber.getNumber());
+      phoneNumberDAO.create(newStudent.getContactInfo(), phoneNumber.getDefaultNumber(), phoneNumber.getNumber());
     }
 
+    // Additional Contact Infos
+    
+    if (CollectionUtils.isNotEmpty(oldStudent.getAdditionalContactInfos())) {
+      for (UserAdditionalContactInfo additionalContactInfo : oldStudent.getAdditionalContactInfos()) {
+        UserAdditionalContactInfo copiedAdditionalInfo = additionalContactInfoDAO.create(additionalContactInfo.getContactType());
+
+        // Addresses
+        
+        for (Address address : additionalContactInfo.getAddresses()) {
+          addressDAO.create(
+              copiedAdditionalInfo, 
+              address.getName(), 
+              address.getStreetAddress(), 
+              address.getPostalCode(), 
+              address.getCity(),
+              address.getCountry(), 
+              address.getDefaultAddress());
+        }
+        
+        // Email addresses
+        
+        for (Email email : additionalContactInfo.getEmails()) {
+          emailDAO.create(copiedAdditionalInfo, email.getDefaultAddress(), email.getAddress());
+        }
+
+        // Phone Numbers
+        
+        for (PhoneNumber phoneNumber : additionalContactInfo.getPhoneNumbers()) {
+          phoneNumberDAO.create(copiedAdditionalInfo, phoneNumber.getDefaultNumber(), phoneNumber.getNumber());
+        }
+        
+        newStudent.getAdditionalContactInfos().add(copiedAdditionalInfo);
+      }
+    }
+    
     if (linkCredits) {
       List<CourseAssessment> assessments = courseAssessmentDAO.listByStudent(oldStudent);
       for (CourseAssessment assessment : assessments) {
@@ -181,6 +223,21 @@ public class CopyStudentStudyProgrammeJSONRequestController extends JSONRequestC
         } catch (IOException e) {
           // TODO Auto-generated catch block
           e.printStackTrace();
+        }
+      }
+    }
+    
+    if (copySubjectChoices) {
+      EducationType sourceEducationType = oldStudent.getStudyProgramme() != null ? oldStudent.getStudyProgramme().getEducationType() : null;
+      EducationType destinationEducationType = newStudyProgramme.getEducationType();
+      
+      // Only copy subject choices when the education types match
+      if (sourceEducationType != null && destinationEducationType != null && sourceEducationType.getId().equals(destinationEducationType.getId())) {
+        for (String subjectChoiceVariable : PyramusConsts.USERVARIABLE_SUBJECT_CHOICE_VARIABLES) {
+          String subjectChoice = userVariableDAO.findByUserAndKey(oldStudent, subjectChoiceVariable);
+          if (StringUtils.isNotBlank(subjectChoice)) {
+            userVariableDAO.setUserVariable(newStudent, subjectChoiceVariable, subjectChoice);
+          }
         }
       }
     }

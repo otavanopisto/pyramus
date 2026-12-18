@@ -1,8 +1,11 @@
 package fi.otavanopisto.pyramus.domainmodel.users;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
@@ -25,6 +28,7 @@ import fi.otavanopisto.pyramus.domainmodel.base.Organization;
 import fi.otavanopisto.pyramus.domainmodel.base.Person;
 import fi.otavanopisto.pyramus.domainmodel.base.PhoneNumber;
 import fi.otavanopisto.pyramus.domainmodel.base.Tag;
+import fi.otavanopisto.pyramus.domainmodel.base.UserAdditionalContactInfo;
 import fi.otavanopisto.security.ContextReference;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -39,8 +43,10 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PersistenceException;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.TableGenerator;
 import jakarta.persistence.Transient;
 import jakarta.persistence.Version;
@@ -80,20 +86,12 @@ public class User implements fi.otavanopisto.security.User, ContextReference {
 
   @Transient  
   public Email getPrimaryEmail() {
-    for (Email email : getContactInfo().getEmails()) {
-      if (email.getDefaultAddress())
-        return email;
-    }
-    return null;
+    return getContactInfo().getDefaultEmail();
   }
   
   @Transient  
   public PhoneNumber getPrimaryPhoneNumber() {
-    for (PhoneNumber phoneNumber : getContactInfo().getPhoneNumbers()) {
-      if (phoneNumber.getDefaultNumber())
-        return phoneNumber;
-    }
-    return null;
+    return getContactInfo().getDefaultPhoneNumber();
   }
   
   @Transient
@@ -198,11 +196,30 @@ public class User implements fi.otavanopisto.security.User, ContextReference {
     return false;
   }
 
+  public List<UserAdditionalContactInfo> getAdditionalContactInfos() {
+    return additionalContactInfos;
+  }
+
+  public String getRefId() {
+    return refId;
+  }
+
+  @PrePersist
+  protected void onCreate() {
+    if (this.refId == null) {
+      this.refId = UUID.randomUUID().toString().replace("-", "");
+    }
+  }  
+  
   @Id
   @GeneratedValue(strategy=GenerationType.TABLE, generator="User")  
   @TableGenerator(name="User", allocationSize=1, table = "hibernate_sequences", pkColumnName = "sequence_name", valueColumnName = "sequence_next_hi_value")
   @DocumentId
   private Long id; 
+  
+  @Column(length = 32, unique = true, nullable = false, updatable = false)
+  @KeywordField
+  private String refId;
   
   @ManyToOne
   @IndexedEmbedded(includeEmbeddedObjectId = true, includeDepth = 1)
@@ -243,5 +260,10 @@ public class User implements fi.otavanopisto.security.User, ContextReference {
   @Version
   @Column(nullable = false)
   private Long version;
+
+  @OneToMany (fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+  @JoinTable (name = "__UserAdditionalContactInfos", joinColumns = @JoinColumn(name = "user"), inverseJoinColumns = @JoinColumn(name = "additionalContactInfo"))
+  @IndexedEmbedded
+  private List<UserAdditionalContactInfo> additionalContactInfos = new ArrayList<>();
 
 }

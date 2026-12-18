@@ -1,6 +1,7 @@
 package fi.otavanopisto.pyramus.rest.controller;
 
 import java.util.List;
+import java.util.Set;
 
 import jakarta.ejb.Stateless;
 import jakarta.enterprise.context.Dependent;
@@ -10,7 +11,9 @@ import fi.otavanopisto.pyramus.dao.reports.ReportCategoryDAO;
 import fi.otavanopisto.pyramus.dao.reports.ReportDAO;
 import fi.otavanopisto.pyramus.domainmodel.reports.Report;
 import fi.otavanopisto.pyramus.domainmodel.reports.ReportCategory;
+import fi.otavanopisto.pyramus.domainmodel.reports.ReportFileFormat;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
+import fi.otavanopisto.pyramus.reports.ReportLanguage;
 
 @Dependent
 @Stateless
@@ -20,8 +23,8 @@ public class ReportController {
   @Inject
   private ReportCategoryDAO reportCategoryDAO;
 
-  public Report createReport(String name, String data, User user) {
-    Report report = reportDAO.create(name, data, user);
+  public Report createReport(String name, String data, ReportFileFormat format, Set<ReportLanguage> langs, User user) {
+    Report report = reportDAO.create(name, data, format, langs, user);
     return report;
   }
   
@@ -60,8 +63,8 @@ public class ReportController {
     return reportCategory;
   }
   
-  public Report updateReport(Report report, String name, ReportCategory reportCategory) {
-    reportDAO.update(report, name, reportCategory);
+  public Report updateReport(Report report, String name, ReportCategory reportCategory, Set<ReportLanguage> langs) {
+    reportDAO.update(report, name, reportCategory, langs);
     return report;
   }
   
@@ -70,8 +73,8 @@ public class ReportController {
     return report;
   }
   
-  public Report updateReportData(Report report, String data, User user) {
-    reportDAO.updateData(report, data, user);
+  public Report updateReportData(Report report, String data, ReportFileFormat format, User user) {
+    reportDAO.updateData(report, data, format, user);
     return report;
   }
   

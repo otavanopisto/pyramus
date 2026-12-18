@@ -1,5 +1,8 @@
 package fi.otavanopisto.pyramus.domainmodel.base;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -11,12 +14,10 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.TableGenerator;
+import jakarta.persistence.Transient;
 import jakarta.persistence.Version;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-
-import java.util.HashMap;
-import java.util.Map;
 
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
@@ -30,6 +31,17 @@ import org.hibernate.search.mapper.pojo.mapping.definition.annotation.KeywordFie
 @Cache (usage = CacheConcurrencyStrategy.TRANSACTIONAL)
 public class StudyProgramme implements ArchivableEntity {
 
+  /**
+   * Returns the education type associated with this StudyProgramme via the category
+   * of this StudyProgramme. Returns null if either the category doesn't exist or
+   * the category is missing an education type.
+   * @return
+   */
+  @Transient
+  public EducationType getEducationType() {
+    return getCategory() != null ? getCategory().getEducationType() : null;
+  }
+  
   /**
    * Returns the unique identifier of this object.
    * 

@@ -4,6 +4,10 @@
 <%@ taglib uri="http://java.sun.com/jsp/jstl/fmt" prefix="fmt"%>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/functions" prefix="fn"%>
 <%@ taglib uri="/ix" prefix="ix"%>
+<%@ page import="java.util.Calendar" %>
+<%@ page import="fi.otavanopisto.pyramus.domainmodel.base.Person" %>
+<%@ page import="fi.otavanopisto.pyramus.domainmodel.students.StudentStudyPeriod" %>
+<%@ page import="fi.otavanopisto.pyramus.domainmodel.students.StudentStudyPeriodType" %>
 <%@ page import="fi.otavanopisto.pyramus.domainmodel.users.Role" %>
 
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/strict.dtd">
@@ -28,14 +32,28 @@
 <script defer="defer" type="text/javascript" src="${pageContext.request.contextPath}/scripts/moment/moment.min.js"></script>
 <script defer="defer" type="text/javascript" src="${pageContext.request.contextPath}/scripts/gui/students/koski.js"></script>
 <script defer="defer" type="text/javascript" src="${pageContext.request.contextPath}/scripts/gui/students/viewstudent.js"></script>
+<script defer="defer" type="text/javascript" src="${pageContext.request.contextPath}/scripts/gui/settings/typedcontactinfo.js"></script>
 
-<!-- Used to render memo values with line breaks; for some reason this is the only approach that works -->
 <%
+  // Used to render memo values with line breaks; for some reason this is the only approach that works
   pageContext.setAttribute("newLineChar", "\n");
 %>
 
+<%
+  // Set compulsoryEducationEndDate - the end of the year when student is 20 years old
+  Person person = (Person) request.getAttribute("person");
+  if (person != null && person.getBirthday() != null) {
+    Calendar c = Calendar.getInstance();
+    c.setTime(person.getBirthday());
+    c.add(Calendar.YEAR, 20);
+    c.set(Calendar.DATE, 31);
+    c.set(Calendar.MONTH, 11);
+    pageContext.setAttribute("compulsoryEducationEndDate", c.getTime());
+  }
+%>
+
 <script type="text/javascript">
-      function setupBasicTab(personId, studentId, studentFullName) {
+      function setupBasicTab(personId, studentId, studentFullName, isLukio) {
         var basicTabRelatedActionsHoverMenu = new IxHoverMenu($('basicTabRelatedActionsHoverMenuContainer.' + studentId), {
           text: '<fmt:message key="students.viewStudent.basicTabRelatedActionsLabel"/>'
         });
@@ -58,12 +76,17 @@
           link: GLOBAL_contextPath + '/grading/managetransfercredits.page?studentId=' + studentId  
         }));
 
+        var text = isLukio
+        ? '<fmt:message key="students.viewStudent.basicTabRelatedActionsManageSpokenLanguageExamsLabel"/>'
+        : '<fmt:message key="students.viewStudent.basicTabRelatedActionsManageLanguageSkillLevelsLabel"/>';
+        
+        var tab = isLukio ? '#at-exams' : '#at-languageSkillLevels';
+
         basicTabRelatedActionsHoverMenu.addItem(new IxHoverMenuLinkItem({
           iconURL: GLOBAL_contextPath + '/gfx/accessories-text-editor.png',
-          text: '<fmt:message key="students.viewStudent.basicTabRelatedActionsManageSpokenLanguageExamsLabel"/>',
-          link: GLOBAL_contextPath + '/grading/managespokenexams.page?studentId=' + studentId  
+          text: text,
+          link: GLOBAL_contextPath + '/grading/managespokenexams.page?studentId=' + studentId + tab 
         }));
-
         basicTabRelatedActionsHoverMenu.addItem(new IxHoverMenuClickableItem({
           iconURL: GLOBAL_contextPath + '/gfx/accessories-text-editor.png',
           text: '<fmt:message key="students.viewStudent.basicTabRelatedActionsEditStudentKoskiLabel"/>',
@@ -176,15 +199,27 @@
           if (studentReports.length > 0) {
             basicTabRelatedActionsHoverMenu.addItem(new IxHoverMenuSpacer());
 
-            for (var i = 0, l = studentReports.length; i < l; i++) {
-              var reportId = studentReports[i].id;
-              var reportName = studentReports[i].name;
+            for (let i = 0, l = studentReports.length; i < l; i++) {
+              let reportId = studentReports[i].id;
+              let reportName = studentReports[i].name;
+              let reportFormat = studentReports[i].format;
               
-              basicTabRelatedActionsHoverMenu.addItem(new IxHoverMenuLinkItem({
-                iconURL: GLOBAL_contextPath + '/gfx/icons/16x16/apps/report.png',
-                text: reportName,
-                link: GLOBAL_contextPath + '/reports/viewreport.page?reportId=' + reportId + "&studentId=" + studentId
-              }));
+              if (reportFormat == 'RPTDESIGN') {
+                basicTabRelatedActionsHoverMenu.addItem(new IxHoverMenuLinkItem({
+                  iconURL: GLOBAL_contextPath + '/gfx/icons/16x16/apps/report.png',
+                  text: reportName,
+                  link: GLOBAL_contextPath + '/reports/viewreport.page?reportId=' + reportId + "&studentId=" + studentId
+                }));
+              }
+              else if (reportFormat == 'FTL') {
+                basicTabRelatedActionsHoverMenu.addItem(new IxHoverMenuClickableItem({
+                  iconURL: GLOBAL_contextPath + '/gfx/icons/16x16/apps/report.png',
+                  text: reportName,
+                  onclick: function (event) {
+                    openViewStudentFTLReport(studentId, reportId);
+                  }
+                }));
+              }
             }            
           }
         }
@@ -197,11 +232,6 @@
           iconURL: GLOBAL_contextPath + '/gfx/accessories-text-editor.png',
           text: '<fmt:message key="students.viewStudent.gradesTabRelatedActionsManageTransferCreditsLabel"/>',
           link: GLOBAL_contextPath + '/grading/managetransfercredits.page?studentId=' + studentId  
-        }));
-        gradesTabRelatedActionsHoverMenu.addItem(new IxHoverMenuLinkItem({
-          iconURL: GLOBAL_contextPath + '/gfx/accessories-text-editor.png',
-          text: '<fmt:message key="students.viewStudent.basicTabRelatedActionsManageSpokenLanguageExamsLabel"/>',
-          link: GLOBAL_contextPath + '/grading/managespokenexams.page?studentId=' + studentId  
         }));
         gradesTabRelatedActionsHoverMenu.addItem(new IxHoverMenuLinkItem({
           iconURL: GLOBAL_contextPath + '/gfx/accessories-text-editor.png',
@@ -1323,6 +1353,37 @@
         return studentProjectModulesTable;
       }
 
+      function openDetachStudentParentDialog(studentId, studentParentId, studentParentChildId) {
+        var url = GLOBAL_contextPath + "/simpledialog.page?localeId=students.viewStudent.studentParentRemoveDialogConfirmText"
+
+        var dialog = new IxDialog({
+          id : 'confirmRemoval',
+          contentURL : url,
+          centered : true,
+          showOk : true,  
+          showCancel : true,
+          autoEvaluateSize: true,
+          title : getLocale().getText("generic.dialog.titles.areYouSure"),
+          okLabel : getLocale().getText("students.viewStudent.parentsTable.detachDialog.detach"),
+          cancelLabel : getLocale().getText("generic.dialog.cancel")
+        });
+      
+        dialog.addDialogListener(function(event) {
+          switch (event.name) {
+            case 'okClick':
+              const studentParentChildRow = document.querySelector('[data-studentParentChildId="' + studentParentChildId + '"]');
+              if (studentParentChildRow) {
+                axios.delete("/studentparents/studentparents/{0}/students/{1}".format(studentParentId, studentId)).then(function (response) {
+                  studentParentChildRow.remove();
+                });
+              }
+            break;
+          }
+        });
+      
+        dialog.open();
+      }
+      
       function setupStudentParentsTable(studentId) {
         var studentParentDataAll = JSDATA["studentParents"].evalJSON();
         
@@ -1339,98 +1400,117 @@
           return;
         }
         
-        var studentParentsTable = new IxTable($('studentParentsTableContainer.' + studentId), {
-          id : "studentParentsTable." + studentId,
-          rowHoverEffect: true,
-          columns : [{
-            left : 0,
-            width: 160,
-            dataType : 'text',
-            editable: false,
-            paramName: 'name'
-          }, {
-            left : 0 + 160 + 8,
-            width: 200,
-            dataType: 'text',
-            editable: false,
-            paramName: 'email'
-          }, {
-            dataType: 'hidden',
-            paramName: 'studentParentId'
-          }, {
-            right: 8 + 22 + 8 + 22 + 8,
-            width: 40,
-            dataType: 'text',
-            editable: false,
-            paramName: 'continuedViewPermission'
-          }, {
-            right: 8 + 22 + 8,
-            width: 22,
-            dataType: 'button',
-            paramName: 'studentParentEditButton',
-            imgsrc: GLOBAL_contextPath + '/gfx/accessories-text-editor.png',
-            tooltip: getLocale().getText("students.viewStudent.parentsTable.editTooltip"),
-            onclick: function (event) {
-              var table = event.tableComponent;
-              var studentParentId = table.getCellValue(event.row, table.getNamedColumnIndex('studentParentId'));
-              redirectTo(GLOBAL_contextPath + '/studentparents/editstudentparent.page?userId=' + studentParentId);
-            }
-          }, {
-            right: 8,
-            width: 22,
-            dataType: 'button',
-            paramName: 'studentParentRemoveButton',
-            imgsrc: GLOBAL_contextPath + '/gfx/list-remove.png',
-            tooltip: getLocale().getText("students.viewStudent.parentsTable.removeTooltip"),
-            onclick: function (event) {
-              var table = event.tableComponent;
-              var studentParentId = table.getCellValue(event.row, table.getNamedColumnIndex('studentParentId'));
-              var url = GLOBAL_contextPath + "/simpledialog.page?localeId=students.viewStudent.studentParentRemoveDialogConfirmText"
+        const studentParentInvitationsTableElement = $('studentParentsTable.' + studentId);
 
-              archivedRowIndex = event.row; 
-                 
-              var dialog = new IxDialog({
-                id : 'confirmRemoval',
-                contentURL : url,
-                centered : true,
-                showOk : true,  
-                showCancel : true,
-                autoEvaluateSize: true,
-                title : getLocale().getText("generic.dialog.titles.areYouSure"),
-                okLabel : getLocale().getText("students.viewStudent.parentsTable.detachDialog.detach"),
-                cancelLabel : getLocale().getText("generic.dialog.cancel")
-              });
-            
-              dialog.addDialogListener(function(event) {
-                switch (event.name) {
-                  case 'okClick':
-                    axios.delete("/studentparents/studentparents/{0}/students/{1}".format(studentParentId, studentId)).then(function (response) {
-                      getIxTableById('studentParentsTable.' + studentId).deleteRow(archivedRowIndex);
-                    });
-                  break;
-                }
-              });
-            
-              dialog.open();
-            }
-          }]
+        const dateTimeFormatter = getNativeDateTimeFormat({
+          dateStyle: "short",
+          timeStyle: "short",
         });
-
-        for (var i = 0, l = studentParentData.length; i < l; i++) {
-          var name = studentParentData[i].firstName + " " + studentParentData[i].lastName;
-          var rowIndex = studentParentsTable.addRow([
-            name,
-            studentParentData[i].email,
-            studentParentData[i].userId,
-            studentParentData[i].continuedViewPermission ? getLocale().getText("students.viewStudent.parentTables.continuedViewPermissionAbbr") : "",
-            '',
-            ''
-          ]);
-        }
         
-        return studentParentsTable;
+        // Use {{ variable }} syntax
+        var syntax = /(^|.|\r|\n)(\{{\s*([A-Za-z0-9_öåäÖÅÄ]+)\s*}})/;
+        var studentParentRowTemplate = new Template(
+            '<td width="160px">{{firstName}} {{lastName}}</td>' +
+            '<td>{{email}}</td>' +
+            '<td width="100px">{{statusText}}</td>' +
+            '<td width="230px"title="{{continuedViewPermissionModifiedText}}">{{continuedViewPermissionText}}</td>' +
+            '<td width="22px" style="padding:0px 4px;"><img class="ixTableCellEditorButton" title="{{editTooltip}}" src="/gfx/accessories-text-editor.png" onclick="redirectTo(\'{{contextPath}}/studentparents/editstudentparent.page?userId={{userId}}\');"/></td>' +
+            '<td width="22px" style="padding:0px 4px;"><img class="ixTableCellEditorButton" title="{{deleteTooltip}}" src="/gfx/list-remove.png" onclick="openDetachStudentParentDialog({{studentId}}, {{userId}}, {{childId}});" /></td>'
+            , syntax);
+
+        const staticProps = {
+            contextPath: GLOBAL_contextPath,
+            studentId: studentId,
+            editTooltip: getLocale().getText("students.viewStudent.parentsTable.editTooltip"),
+            detachTooltip: getLocale().getText("students.viewStudent.parentsTable.removeTooltip")
+        };
+        
+        if (studentParentData) {
+          for (const studentParent of studentParentData) {
+            studentParent["statusText"] = getLocale().getText(studentParent.active === true ? "students.viewStudent.parentsTable.status.active" : "students.viewStudent.parentsTable.status.inactive");
+
+            if (studentParent.continuedViewPermissionModified || studentParent.continuedViewPermission) {
+              const modifyStatus = getLocale().getText(studentParent.continuedViewPermission === true ? "students.viewStudent.parentTables.continuedViewPermissionGranted" : "students.viewStudent.parentTables.continuedViewPermissionProhibited");
+              studentParent["continuedViewPermissionText"] = modifyStatus;
+
+              if (studentParent.continuedViewPermissionModified) {
+                const modifyDate = new Date(studentParent.continuedViewPermissionModified);
+                studentParent["continuedViewPermissionModifiedText"] = getLocale().getText("students.viewStudent.parentTables.permissionLastModified", dateTimeFormatter.format(modifyDate));
+              }
+            }
+            
+            Object.assign(studentParent, staticProps);
+            
+            const cells = studentParentRowTemplate.evaluate(studentParent);
+            const tr = new Element("tr", { height: "26px", "data-studentParentChildId": studentParent.childId });
+            tr.update(cells);
+            studentParentInvitationsTableElement.appendChild(tr);
+          }
+        }
       }
 
+      function openRefreshStudentParentInvitationDialog(studentId, invitationId) {
+        var url = GLOBAL_contextPath + "/simpledialog.page?localeId=students.viewStudent.studentParentInviteRefreshDialogConfirmText"
+
+        var dialog = new IxDialog({
+          id : 'confirmRemoval',
+          contentURL : url,
+          centered : true,
+          showOk : true,  
+          showCancel : true,
+          autoEvaluateSize: true,
+          title : getLocale().getText("generic.dialog.titles.areYouSure"),
+          okLabel : getLocale().getText("generic.dialog.ok"),
+          cancelLabel : getLocale().getText("generic.dialog.cancel")
+        });
+      
+        dialog.addDialogListener(function(event) {
+          switch (event.name) {
+            case 'okClick':
+              axios.post("/studentparents/students/{0}/invitations/{1}/refresh".format(studentId, invitationId)).then(function (response) {
+                window.location.reload(true);
+              });
+            break;
+          }
+        });
+      
+        dialog.open();
+      }
+      
+      function openRemoveStudentParentInvitationDialog(studentId, invitationId) {
+        var url = GLOBAL_contextPath + "/simpledialog.page?localeId=students.viewStudent.studentParentInviteDeleteDialogConfirmText"
+
+        var dialog = new IxDialog({
+          id : 'confirmRemoval',
+          contentURL : url,
+          centered : true,
+          showOk : true,  
+          showCancel : true,
+          autoEvaluateSize: true,
+          title : getLocale().getText("generic.dialog.titles.areYouSure"),
+          okLabel : getLocale().getText("generic.dialog.delete"),
+          cancelLabel : getLocale().getText("generic.dialog.cancel")
+        });
+      
+        dialog.addDialogListener(function(event) {
+          switch (event.name) {
+            case 'okClick':
+              const invitationRow = document.querySelector('[data-studentParentInvitationId="' + invitationId + '"]');
+              if (invitationRow) {
+                axios.delete("/studentparents/students/{0}/invitations/{1}".format(studentId, invitationId)).then(function (response) {
+                  invitationRow.remove();
+                });
+              }
+              else {
+                console.error("Invitation row was not found");
+              }
+            break;
+          }
+        });
+      
+        dialog.open();
+      }
+      
       function setupStudentParentInvitationsTable(studentId) {
         var studentParentDataAll = JSDATA["studentParentInvitations"].evalJSON();
         
@@ -1447,148 +1527,56 @@
           return;
         }
         
-        var studentParentInvitationsTable = new IxTable($('studentParentInvitationsTableContainer.' + studentId), {
-          id : "studentParentInvitationsTable." + studentId,
-          rowHoverEffect: true,
-          columns : [{
-            left : 0,
-            width: 160,
-            dataType : 'text',
-            editable: false,
-            paramName: 'name'
-          }, {
-            left : 0 + 160 + 8,
-            right: 8 + 22 + 8 + 22 + 8 + 22 + 8 + 40 + 8 + 100 + 8,
-            dataType: 'text',
-            editable: false,
-            paramName: 'email'
-          }, {
-            right: 8 + 22 + 8 + 22 + 8 + 22 + 8 + 40 + 8,
-            width: 100,
-            dataType: 'select',
-            editable: false,
-            paramName: 'status',
-            options: [
-              {text: getLocale().getText("students.viewStudent.parentInvitationsTable.status.invited"), value: 'INVITED'},
-              {text: getLocale().getText("students.viewStudent.parentInvitationsTable.status.expired"), value: 'EXPIRED'}
-            ]
-          }, {
-            dataType: 'hidden',
-            paramName: 'invitationId'
-          }, {
-            right: 8 + 22 + 8 + 22 + 8 + 22 + 8,
-            width: 40,
-            dataType: 'text',
-            editable: false,
-            paramName: 'continuedViewPermission'
-          }, {
-            right: 8 + 22 + 8 + 22 + 8,
-            width: 22,
-            dataType: 'button',
-            paramName: 'studentParentInvitationRefreshInviteButton',
-            imgsrc: GLOBAL_contextPath + '/gfx/icons/16x16/actions/refresh.png',
-            tooltip: getLocale().getText("students.viewStudent.parentInvitationsTable.refreshTooltip"),
-            onclick: function (event) {
-              var table = event.tableComponent;
-              var invitationId = table.getCellValue(event.row, table.getNamedColumnIndex('invitationId'));
-              
-              var url = GLOBAL_contextPath + "/simpledialog.page?localeId=students.viewStudent.studentParentInviteRefreshDialogConfirmText"
+        const studentParentInvitationsTableElement = $('studentParentInvitationsTable.' + studentId);
 
-              archivedRowIndex = event.row; 
-                 
-              var dialog = new IxDialog({
-                id : 'confirmRemoval',
-                contentURL : url,
-                centered : true,
-                showOk : true,  
-                showCancel : true,
-                autoEvaluateSize: true,
-                title : getLocale().getText("generic.dialog.titles.areYouSure"),
-                okLabel : getLocale().getText("generic.dialog.ok"),
-                cancelLabel : getLocale().getText("generic.dialog.cancel")
-              });
-            
-              dialog.addDialogListener(function(event) {
-                switch (event.name) {
-                  case 'okClick':
-                    axios.post("/studentparents/students/{0}/invitations/{1}/refresh".format(studentId, invitationId)).then(function (response) {
-                      window.location.reload(true);
-                    });
-                  break;
-                }
-              });
-            
-              dialog.open();
-            }
-          }, {
-            right: 8 + 22 + 8,
-            width: 22,
-            dataType: 'button',
-            paramName: 'studentParentInvitationEditButton',
-            imgsrc: GLOBAL_contextPath + '/gfx/accessories-text-editor.png',
-            tooltip: getLocale().getText("students.viewStudent.parentInvitationsTable.editTooltip"),
-            onclick: function (event) {
-              var table = event.tableComponent;
-              var invitationId = table.getCellValue(event.row, table.getNamedColumnIndex('invitationId'));
-              openEditStudentParentInvitationDialog(studentId, invitationId);
-            }
-          }, {
-            right: 8,
-            width: 22,
-            dataType: 'button',
-            paramName: 'studentParentInvitationRemoveButton',
-            imgsrc: GLOBAL_contextPath + '/gfx/edit-delete.png',
-            tooltip: getLocale().getText("students.viewStudent.parentInvitationsTable.deleteTooltip"),
-            onclick: function (event) {
-              var table = event.tableComponent;
-              var invitationId = table.getCellValue(event.row, table.getNamedColumnIndex('invitationId'));
-              var url = GLOBAL_contextPath + "/simpledialog.page?localeId=students.viewStudent.studentParentInviteDeleteDialogConfirmText"
-
-              archivedRowIndex = event.row; 
-                 
-              var dialog = new IxDialog({
-                id : 'confirmRemoval',
-                contentURL : url,
-                centered : true,
-                showOk : true,  
-                showCancel : true,
-                autoEvaluateSize: true,
-                title : getLocale().getText("generic.dialog.titles.areYouSure"),
-                okLabel : getLocale().getText("generic.dialog.delete"),
-                cancelLabel : getLocale().getText("generic.dialog.cancel")
-              });
-            
-              dialog.addDialogListener(function(event) {
-                switch (event.name) {
-                  case 'okClick':
-                    axios.delete("/studentparents/students/{0}/invitations/{1}".format(studentId, invitationId)).then(function (response) {
-                      getIxTableById('studentParentInvitationsTable.' + studentId).deleteRow(archivedRowIndex);
-                    });
-                  break;
-                }
-              });
-            
-              dialog.open();
-            }
-          }]
+        const dateTimeFormatter = getNativeDateTimeFormat({
+          dateStyle: "short",
+          timeStyle: "short",
         });
-
-        for (var i = 0, l = studentParentData.length; i < l; i++) {
-          var name = studentParentData[i].firstName + " " + studentParentData[i].lastName;
-          var status = studentParentData[i].expired ? "EXPIRED" : "INVITED";
-          var rowIndex = studentParentInvitationsTable.addRow([
-            name,
-            studentParentData[i].email,
-            status,
-            studentParentData[i].invitationId,
-            studentParentData[i].continuedViewPermission ? getLocale().getText("students.viewStudent.parentTables.continuedViewPermissionAbbr") : "",
-            '',
-            '',
-            ''
-          ]);
-        }
         
-        return studentParentInvitationsTable;
+        // Use {{ variable }} syntax
+        var syntax = /(^|.|\r|\n)(\{{\s*([A-Za-z0-9_öåäÖÅÄ]+)\s*}})/;
+        var studentParentInvitationRowTemplate = new Template(
+            '<td width="160px">{{firstName}} {{lastName}}</td>' +
+            '<td>{{email}}</td>' +
+            '<td width="100px">{{statusText}}</td>' +
+            '<td width="200px" title="{{continuedViewPermissionModifiedText}}">{{continuedViewPermissionText}}</td>' +
+            '<td width="22px" style="padding:0px 4px;"><button class="imageButton" {{refreshDisabled}} onclick="openRefreshStudentParentInvitationDialog({{studentId}}, {{invitationId}});"><img title="{{refreshTooltip}}" src="/gfx/icons/16x16/actions/refresh.png" /></button></td>' +
+            '<td width="22px" style="padding:0px 4px;"><button class="imageButton" onclick="openEditStudentParentInvitationDialog({{studentId}}, {{invitationId}});"><img title="{{editTooltip}}" src="/gfx/accessories-text-editor.png" /></button></td>' +
+            '<td width="22px" style="padding:0px 4px;"><button class="imageButton" onclick="openRemoveStudentParentInvitationDialog({{studentId}}, {{invitationId}});"><img title="{{deleteTooltip}}" src="/gfx/edit-delete.png" /></button></td>'
+            , syntax);
+
+        const staticProps = {
+            studentId: studentId,
+            refreshTooltip: getLocale().getText("students.viewStudent.parentInvitationsTable.refreshTooltip"),
+            editTooltip: getLocale().getText("students.viewStudent.parentInvitationsTable.editTooltip"),
+            deleteTooltip: getLocale().getText("students.viewStudent.parentInvitationsTable.deleteTooltip")
+        };
+        
+        if (studentParentData) {
+          for (const studentParent of studentParentData) {
+            studentParent["statusText"] = getLocale().getText(studentParent.expired ? "students.viewStudent.parentInvitationsTable.status.expired" : "students.viewStudent.parentInvitationsTable.status.invited");
+            studentParent["continuedViewPermissionText"] = studentParent.continuedViewPermission ? getLocale().getText("students.viewStudent.parentTables.continuedViewPermissionAbbr") : "";
+            studentParent["refreshDisabled"] = studentParent.refreshable ? "" : "disabled";
+
+            if (studentParent.continuedViewPermissionModified || studentParent.continuedViewPermission) {
+              const modifyStatus = getLocale().getText(studentParent.continuedViewPermission === true ? "students.viewStudent.parentTables.continuedViewPermissionGranted" : "students.viewStudent.parentTables.continuedViewPermissionProhibited");
+              studentParent["continuedViewPermissionText"] = modifyStatus;
+
+              if (studentParent.continuedViewPermissionModified) {
+                const modifyDate = new Date(studentParent.continuedViewPermissionModified);
+                studentParent["continuedViewPermissionModifiedText"] = getLocale().getText("students.viewStudent.parentTables.permissionLastModified", dateTimeFormatter.format(modifyDate));
+              }
+            }
+            
+            Object.assign(studentParent, staticProps);
+            
+            const cells = studentParentInvitationRowTemplate.evaluate(studentParent);
+            const tr = new Element("tr", { height: "26px", "data-studentParentInvitationId": studentParent.invitationId });
+            tr.update(cells);
+            studentParentInvitationsTableElement.appendChild(tr);
+          }
+        }
       }
 
       function onLoad(event) {
@@ -1604,14 +1592,20 @@
         var studentVariablesContainer = JSDATA["studentVariables"].evalJSON();
         var studentAssessmentsContainer = JSDATA["studentAssessments"].evalJSON();
         var personVariables = JSDATA["personVariables"].evalJSON();
+        var studentAdditionalContactInfos = JSDATA["studentAdditionalContactInfos"].evalJSON();
 
-        Event.observe($('koski-status'), 'click', toggleKoskiLogDetailsVisibility);
-        loadLogEntries(${person.id});
-        
+        Event.observe($('koski-status'), 'click', Koski.toggleKoskiLogDetailsVisibility);
+        Koski.loadLogEntries(${person.id});
         <c:forEach var="student" items="${students}">
-          // Setup basics
-          setupBasicTab(${person.id}, ${student.id}, '${fn:escapeXml(student.fullName)}');
+          <c:set var="isLukio" value="${student.studyProgramme.category.educationType.code == 'lukio'}"/>
 
+          var additionalContactInfos = studentAdditionalContactInfos['${student.id}'];
+          if (additionalContactInfos) {
+            initializeContactInfoView($('additionalContactInfos.${student.id}'), additionalContactInfos);
+          }
+          // Setup basics
+          setupBasicTab(${person.id}, ${student.id}, '${fn:escapeXml(student.fullName)}', ${isLukio});
+          
           // Setup course tabs
           coursesTable = setupCoursesTab(${student.id});
 
@@ -2445,6 +2439,16 @@
           buttonElement.setAttribute("disabled", "disabled");
         }
       }
+      
+      function koskiQueuePerson(event) {
+        event.preventDefault();
+        Koski.queuePerson(${person.id});
+      }
+      
+      function koskiUpdateState(event) {
+        event.preventDefault();
+        Koski.loadLogEntries(${person.id});
+      }
     </script>
     
     <ix:extensionHook name="students.viewStudent.head" />
@@ -2465,6 +2469,14 @@
   </h1>
   
   <div id="koski-status-details" style="display: none;">
+    <c:if test="${loggedUserRoles.contains(Role.ADMINISTRATOR)}">
+      <div>
+        <a href="${pageContext.request.contextPath}/1/koski/persons/${person.id}/oppija" target="_blank">Oppija-JSON</a> |
+        <a href="#" onclick="koskiQueuePerson(event);">Lisää päivitysjonoon</a> |
+        <a href="#" onclick="koskiUpdateState(event);">Päivitä tila</a>
+      </div>
+    </c:if>
+    <div id="koski-status-details-log"></div>
   </div>
   
   <div id="pyramus-validation" class="pyramus-validation-error-list" ${(empty studentValidations) ? 'style="display: none;"' : ''}>
@@ -2505,7 +2517,7 @@
           </a>
         </c:forEach>
         
-        <c:if test="${!empty matriculationExamTerms}">
+        <c:if test="${isMatriculationStudent eq true}">
           <a class="tabLabel" href="#matriculation"><fmt:message key="students.viewStudent.matriculationTab" /></a>
         </c:if>
 
@@ -2726,7 +2738,7 @@
                         items="${student.contactInfo.addresses}">
                         <div class="genericFormTitle">
                           <div class="genericFormTitleText">
-                            <div>${address.contactType.name}</div>
+                            <div><fmt:message key="students.viewStudent.addressHomeTitle" /></div>
                           </div>
                         </div>
                         <div class="genericViewFormDataText">
@@ -2751,19 +2763,7 @@
                     <div class="genericViewFormDataText">
                       <c:forEach var="email"
                         items="${student.contactInfo.emails}">
-                        <c:choose>
-                          <c:when test="${not empty email.contactType}">
-                            <div>
-                              <a href="mailto:${email.address}">${email.address}</a>
-                              (${fn:toLowerCase(email.contactType.name)})
-                            </div>
-                          </c:when>
-                          <c:otherwise>
-                            <div>
-                              <a href="mailto:${email.address}">${email.address}</a>
-                            </div>
-                          </c:otherwise>
-                        </c:choose>
+                        <a href="mailto:${email.address}">${email.address}</a>
                       </c:forEach>
                     </div>
                   </div>
@@ -2782,21 +2782,18 @@
                         <div class="genericViewFormDataText">
                           <c:forEach var="phone"
                             items="${student.contactInfo.phoneNumbers}">
-                            <c:choose>
-                              <c:when
-                                test="${not empty phone.contactType}">
-                                <div>${phone.number}
-                                  (${fn:toLowerCase(phone.contactType.name)})</div>
-                              </c:when>
-                              <c:otherwise>
-                                <div>${phone.number}</div>
-                              </c:otherwise>
-                            </c:choose>
+                            <div>${phone.number}</div>
                           </c:forEach>
                         </div>
                       </div>
                     </c:when>
                   </c:choose>
+
+                  <c:if test="${!empty student.additionalContactInfos}">
+                    <div class="genericFormSection">
+                      <div id="additionalContactInfos.${student.id}"></div>
+                    </div>
+                  </c:if>
 
                   <c:choose>
                     <c:when test="${!empty student.municipality}">
@@ -2821,7 +2818,8 @@
                           <jsp:param name="helpLocale" value="students.viewStudent.studentParentsHelp" />
                         </jsp:include>
                         <div class="genericViewFormDataText">
-                          <div id="studentParentsTableContainer.${student.id}"></div>
+                          <table id="studentParentsTable.${student.id}" class="tableWithRowHighlighting" width="100%">
+                          </table>
                         </div>
                       </div>
                     </c:when>
@@ -2835,7 +2833,8 @@
                           <jsp:param name="helpLocale" value="students.viewStudent.studentParentInvitationsHelp" />
                         </jsp:include>
                         <div class="genericViewFormDataText">
-                          <div id="studentParentInvitationsTableContainer.${student.id}"></div>
+                          <table id="studentParentInvitationsTable.${student.id}" class="tableWithRowHighlighting" width="100%">
+                          </table>
                         </div>
                       </div>
                     </c:when>
@@ -2937,6 +2936,9 @@
                         <c:choose>
                           <c:when test="${student.funding eq 'GOVERNMENT_FUNDING'}">
                             <fmt:message key="students.studentFunding.governmentFunding" />
+                          </c:when>
+                          <c:when test="${student.funding eq 'FOREIGN_STUDENT_TUITION_FEE'}">
+                            <fmt:message key="students.studentFunding.foreignStudentTuitionFee" />
                           </c:when>
                           <c:when test="${student.funding eq 'OTHER_FUNDING'}">
                             <fmt:message key="students.studentFunding.otherFunding" />
@@ -3054,7 +3056,33 @@
                             <div>
                               <fmt:message key="generic.studentStudyPeriods.${period.periodType}"/>
                               <fmt:formatDate value="${period.begin}"/> - <fmt:formatDate value="${period.end}"/>
+                              
+                              <c:if test="${period.periodType == StudentStudyPeriodType.COMPULSORY_EDUCATION && not empty compulsoryEducationEndDate}">
+                                <div class="genericFormSectionHelp" style="background-image: url(${pageContext.request.contextPath}/gfx/icons/16x16/apps/help-browser.png);">
+                                  <div class="genericFormSectionHelpText">
+                                    <fmt:message key="students.viewStudent.studyPeriodCompulsoryEducationEndDate">
+                                      <fmt:param>
+                                        <fmt:formatDate value="${compulsoryEducationEndDate}"/>
+                                      </fmt:param>
+                                    </fmt:message>
+                                  </div>
+                                </div>
+                              </c:if>
                             </div>
+
+                            <!-- If COMPULSORY_EDUCATION has an end date, it automatically generates a new period NON_COMPULSORY_EDUCATION from the following day -->
+                            <c:if test="${period.periodType == StudentStudyPeriodType.COMPULSORY_EDUCATION && not empty period.end}">
+                              <%
+                                StudentStudyPeriod period = (StudentStudyPeriod) pageContext.getAttribute("period");
+                                Calendar cal = Calendar.getInstance();
+                                cal.setTime(period.getEnd());
+                                cal.add(Calendar.DAY_OF_MONTH, 1);
+                                pageContext.setAttribute("nextNonCompulsoryPeriodStart", cal.getTime());
+                              %>
+
+                              <fmt:message key="generic.studentStudyPeriods.NON_COMPULSORY_EDUCATION"/>
+                              <fmt:formatDate value="${nextNonCompulsoryPeriodStart}"/> -
+                            </c:if>
                           </c:forEach>
                         </div>
                       </div>
@@ -3412,7 +3440,7 @@
                           value="students.viewStudent.emailHelp" />
                       </jsp:include>
                       <div class="genericViewFormDataText">
-                        <c:set var="email" value="${student.contactInfo.emails[0]}"/>
+                        <c:set var="email" value="${student.contactInfo.defaultEmail}"/>
                         <div>${fn:escapeXml(email.address)}</div>
                       </div>
                     </div>
@@ -3810,7 +3838,7 @@
         </div>
       </c:forEach>
 
-      <c:if test="${!empty matriculationExamTerms}">
+      <c:if test="${isMatriculationStudent eq true}">
         <div id="matriculation" class="tabContent tabContentNestedTabs">
           <div class="genericFormSection">
             <jsp:include page="/templates/generic/fragments/formtitle.jsp">
@@ -3830,6 +3858,15 @@
           
           <c:if test="${!matriculationCurriculumOk}">
             <div style="color: red; margin: 4px 0px;"><fmt:message key="students.viewStudent.matriculationUndescribedCurriculumError"/></div>
+          </c:if>
+          
+          <c:if test="${!empty matriculationPersonFlags}">
+            <h3><fmt:message key="matriculation.editEnrollment.specialArrangements"/></h3>
+            <ul style="padding-left: 25px">
+              <c:forEach var="matriculationPersonFlag" items="${matriculationPersonFlags}">
+                <li><fmt:message key="generic.matriculation.enrollmentFlags.${matriculationPersonFlag}"/></li>
+              </c:forEach>
+            </ul>
           </c:if>
           
           <c:forEach var="examTerm" items="${matriculationExamTerms}">
@@ -3879,6 +3916,13 @@
                         <span class="viewStudentProjectHeaderAssessmentGrade">
                           <fmt:message key="generic.matriculation.examGrades.${attendanceBean.grade}"/>
                         </span>
+                        <c:if test="${not empty attendanceBean.totalPoints}">
+	                        <span>
+	                         <fmt:message key="students.viewStudent.matriculationTotalPoints">
+	                           <fmt:param value="${attendanceBean.totalPoints}"/>
+	                         </fmt:message>
+	                        </span>
+                        </c:if>
                       </span>
                     </c:if>
                   </div>
@@ -4016,11 +4060,6 @@
               <div class="genericFormSection">
                 <c:forEach var="address"
                   items="${staffMember.contactInfo.addresses}">
-                  <div class="genericFormTitle">
-                    <div class="genericFormTitleText">
-                      <div>${address.contactType.name}</div>
-                    </div>
-                  </div>
                   <div class="genericViewFormDataText">
                     <div>${address.name}</div>
                     <div>${address.streetAddress}</div>
@@ -4043,19 +4082,7 @@
             <div class="genericViewFormDataText">
               <c:forEach var="email"
                 items="${staffMember.contactInfo.emails}">
-                <c:choose>
-                  <c:when test="${not empty email.contactType}">
-                    <div>
-                      <a href="mailto:${email.address}">${email.address}</a>
-                      (${fn:toLowerCase(email.contactType.name)})
-                    </div>
-                  </c:when>
-                  <c:otherwise>
-                    <div>
-                      <a href="mailto:${email.address}">${email.address}</a>
-                    </div>
-                  </c:otherwise>
-                </c:choose>
+                <a href="mailto:${email.address}">${email.address}</a>
               </c:forEach>
             </div>
           </div>
@@ -4074,16 +4101,7 @@
                 <div class="genericViewFormDataText">
                   <c:forEach var="phone"
                     items="${staffMember.contactInfo.phoneNumbers}">
-                    <c:choose>
-                      <c:when
-                        test="${not empty phone.contactType}">
-                        <div>${phone.number}
-                          (${fn:toLowerCase(phone.contactType.name)})</div>
-                      </c:when>
-                      <c:otherwise>
-                        <div>${phone.number}</div>
-                      </c:otherwise>
-                    </c:choose>
+                    <div>${phone.number}</div>
                   </c:forEach>
                 </div>
               </div>

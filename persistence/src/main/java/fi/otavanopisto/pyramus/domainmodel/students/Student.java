@@ -10,6 +10,7 @@ import org.hibernate.search.mapper.pojo.mapping.definition.annotation.GenericFie
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexedEmbedded;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexingDependency;
+import org.hibernate.search.mapper.pojo.mapping.definition.annotation.KeywordField;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.ObjectPath;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.PropertyValue;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.TypeBinding;
@@ -53,6 +54,14 @@ import jakarta.persistence.Transient;
 @TypeBinding(binder = @TypeBinderRef(type = StudentKoskiOIDTypeBinder.class))
 public class Student extends User implements ArchivableEntity {
 
+  @Transient 
+  @KeywordField
+  public String getEducationTypeCode() {
+    return studyProgramme != null && studyProgramme.getCategory() != null && studyProgramme.getCategory().getEducationType() != null
+        ? studyProgramme.getCategory().getEducationType().getCode()
+        : null;
+  }
+  
   /**
    * Sets additional info for this student.
    * 

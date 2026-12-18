@@ -181,7 +181,40 @@ a[target="_blank"]::after {
   padding:4px 10px;
   margin-bottom:10px;
   position:relative;
-  width:48%;
+  width:50%;
+  min-width: 500px;
+}
+
+.genericViewInfoWapper--student-view {
+	border: none;
+	padding: 0;
+}
+
+.genericViewInfoWapper--student-edit {
+}
+
+.typedContactInfosEditorList fieldset {
+	border: 0;
+	margin: 0;
+	padding: 0;
+}
+
+.typedContactInfoEditor--remove {
+  align-items: center;
+  border: 1px solid #739de7;
+  border-radius: 4px;
+  display: flex;
+  float: right;
+  font-size: 12px;
+  padding: 2px 6px;
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.typedContactInfoEditor--remove:before {
+  content: url(../gfx/edit-delete.png);
+  padding-right: 4px;
+  vertical-align: middle;
 }
 
 .genericViewFormDataText{
@@ -211,6 +244,24 @@ a[target="_blank"]::after {
   border-radius:5px;
   -moz-border-radius:5px;
   -webkit-border-radius:5px;
+}
+
+/* Button-tag containing an image */
+
+.imageButton {
+  border: 1px solid #739de7;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-color: #fff;
+  border-radius: 5px;
+  cursor: pointer;
+  padding: 2px;
+}
+
+.imageButton:disabled {
+  cursor: not-allowed;
+  filter: grayscale(100%);
+  opacity: 0.4;
 }
 
 /* ixTable styling */
@@ -255,6 +306,14 @@ a[target="_blank"]::after {
 }
 .ixTableColumnHeaderFiltered .ixTableClearFilterButton {
   display: block;
+}
+
+table.tableWithRowHighlighting {
+	border-collapse: collapse;
+}
+
+table.tableWithRowHighlighting tr:hover {
+  background-color: #D7E3F9;
 }
 
 #componentHoursTotalContainer{
@@ -357,6 +416,21 @@ a[target="_blank"]::after {
   width:100%;
   padding:6px 0px 6px 0px;
 
+}
+
+.contactInfoStudyDiscussionsPermitted {
+  background: #E2EEFF;
+  border-radius: 3px;
+  font-weight: bold;
+  padding: 4px;
+}
+
+.contactInfoStudyDiscussionsProhibited {
+  background: #EEEEEE;
+  border-radius: 3px;
+  color: #808080;
+  font-weight: bold;
+  padding: 4px;
 }
 
 .viewStudentProject {
@@ -493,6 +567,10 @@ a[target="_blank"]::after {
   align-items: center;
   display: flex;
   margin: 8px 0px;
+}
+
+.viewStudentProjectHeaderAssessmentGrade {
+	font-weight: bold;
 }
 
 /* Manage Course Assessments */
@@ -867,7 +945,7 @@ a[target="_blank"]::after {
 }
 
 
-#studentSearchResultsTableContainer .ixActiveTableRow, #projectSearchResultsTableContainer .ixActiveTableRow, #moduleSearchResultsTableContainer .ixActiveTableRow, {
+#studentSearchResultsTableContainer .ixActiveTableRow, #projectSearchResultsTableContainer .ixActiveTableRow, #moduleSearchResultsTableContainer .ixActiveTableRow {
   background:#739de7;
   -moz-border-radius:3px;
   -webkit-border-radius:3px;
@@ -2434,6 +2512,11 @@ img.studentContactEntryEditButton, img.studentContactEntryArchiveButton{
   right: 0;
   top: 0;
   z-index: 100;
+}
+
+.manageTransferCreditsConversionTableContainer table {
+  border-collapse: separate;
+  border-spacing: 10px;
 }
 
 #transferCreditsCountContainer {

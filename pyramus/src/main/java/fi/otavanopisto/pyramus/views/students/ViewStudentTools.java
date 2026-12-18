@@ -9,7 +9,8 @@ import fi.otavanopisto.pyramus.dao.DAOFactory;
 import fi.otavanopisto.pyramus.dao.students.StudentStudyPeriodDAO;
 import fi.otavanopisto.pyramus.domainmodel.students.Student;
 import fi.otavanopisto.pyramus.domainmodel.students.StudentStudyPeriod;
-import fi.otavanopisto.pyramus.framework.DateUtils;
+import fi.otavanopisto.pyramus.domainmodel.students.StudentStudyPeriodType;
+import fi.otavanopisto.pyramus.util.DateUtils;
 import fi.otavanopisto.pyramus.views.students.ViewStudentValidationWarning.ViewStudentValidationType;
 import fi.otavanopisto.pyramus.views.students.ViewStudentValidationWarning.ViewStudentValidationWarningSeverity;
 
@@ -37,10 +38,33 @@ public class ViewStudentTools {
     StudentStudyPeriodDAO studentStudyPeriodDAO = DAOFactory.getInstance().getStudentStudyPeriodDAO();
     List<StudentStudyPeriod> studyPeriods = studentStudyPeriodDAO.listByStudent(student);
     for (StudentStudyPeriod studyPeriod : studyPeriods) {
-      if ((studyPeriod.getBegin() != null && !DateUtils.isWithin(studyPeriod.getBegin(), student.getStudyStartDate(), student.getStudyEndDate())) ||
-          (studyPeriod.getEnd() != null && !DateUtils.isWithin(studyPeriod.getEnd(), student.getStudyStartDate(), student.getStudyEndDate()))) {
+      boolean studyPeriodOutsideStudyTime = studyPeriod.getBegin() != null && !DateUtils.isWithin(studyPeriod.getBegin(), student.getStudyStartDate(), student.getStudyEndDate());
+      
+      if (!studyPeriodOutsideStudyTime && studyPeriod.getEnd() != null && !StudentStudyPeriodType.ALLOW_PERIOD_END_OUTSIDE_STUDYTIME.contains(studyPeriod.getPeriodType())) {
+        studyPeriodOutsideStudyTime = studyPeriod.getEnd() != null && !DateUtils.isWithin(studyPeriod.getEnd(), student.getStudyStartDate(), student.getStudyEndDate());
+      }
+      
+      if (studyPeriodOutsideStudyTime) {
         warnings.add(new ViewStudentValidationWarning(student, ViewStudentValidationType.STUDYPERIOD_OUTSIDE_STUDYTIME,
             ViewStudentValidationWarningSeverity.ERROR));
+      }
+      
+      // There should always be an end to compulsory education periods if the student is an active student
+      if (studyPeriod.getPeriodType() == StudentStudyPeriodType.COMPULSORY_EDUCATION && student.getStudyEndDate() == null) {
+        if (studyPeriod.getEnd() == null) {
+          boolean hasNonCompulsoryPeriod = false;
+          for (StudentStudyPeriod studyPeriod2 : studyPeriods) {
+            if (studyPeriod2.getPeriodType() == StudentStudyPeriodType.NON_COMPULSORY_EDUCATION && studyPeriod2.getBegin().after(studyPeriod.getBegin())) {
+              hasNonCompulsoryPeriod = true;
+              break;
+            }
+          }
+          
+          if (!hasNonCompulsoryPeriod) {
+            warnings.add(new ViewStudentValidationWarning(student, ViewStudentValidationType.STUDYPERIOD_COMPULSORY_EDUCATION_NO_END,
+                ViewStudentValidationWarningSeverity.ERROR));
+          }
+        }
       }
     }
     

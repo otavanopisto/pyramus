@@ -14,9 +14,9 @@ values
   (1, 'Common Test Organization', false);
   
 insert into 
-  ContactType (id, name, version, nonUnique, archived)
+  ContactType (id, name, version, archived)
 values 
-  (1, 'Home', 1, false, false);
+  (1, 'Contact person', 1, false);
 
 insert into 
   GradingScale (id, archived, name, description, version)
@@ -39,81 +39,81 @@ values
   (9, 10, false, '10', 'grade for testing #9', true, 'qualification #1', 3, 1, 1);
   
 insert into 
-  ContactInfo (id, additionalInfo, version)
-values   
-  (1, 'For test school #1', 1),
-  (2, 'For test school #2', 1),
-  (3, 'For test student #3', 1),
-  (4, 'For test student #4', 1),
-  (5, 'Test Guest #1', 1),
-  (6, 'Test Guest #2', 1),
-  (7, 'Test User  #1', 1),
-  (8, 'Test Manager #1', 1),
-  (9, 'Test Administrator #1', 1),
-  (10, 'Test Student #1', 1),
-  (11, 'Trusted System', 1),
-  (12, 'Study Guider', 1),
-  (13, 'Teacher', 1),
-  (14, 'Study Programme Leader', 1),
-  (15, 'Test Student #2', 1),
-  (16, 'Closed', 1),
-  (17, 'Student Parent', 1);
+  ContactInfo (id, DTYPE, contactType, additionalInfo, version)
+values
+  (1, 'TypedContactInfo', 1, 'For test school #1', 1),
+  (2, 'TypedContactInfo', 1, 'For test school #2', 1),
+  (3, 'PersonalContactInfo', null, 'For test student #3', 1),
+  (4, 'PersonalContactInfo', null, 'For test student #4', 1),
+  (5, 'PersonalContactInfo', null, 'Test Guest #1', 1),
+  (6, 'PersonalContactInfo', null, 'Test Guest #2', 1),
+  (7, 'PersonalContactInfo', null, 'Test User  #1', 1),
+  (8, 'PersonalContactInfo', null, 'Test Manager #1', 1),
+  (9, 'PersonalContactInfo', null, 'Test Administrator #1', 1),
+  (10, 'PersonalContactInfo', null, 'Test Student #1', 1),
+  (11, 'PersonalContactInfo', null, 'Trusted System', 1),
+  (12, 'PersonalContactInfo', null, 'Study Guider', 1),
+  (13, 'PersonalContactInfo', null, 'Teacher', 1),
+  (14, 'PersonalContactInfo', null, 'Study Programme Leader', 1),
+  (15, 'PersonalContactInfo', null, 'Test Student #2', 1),
+  (16, 'PersonalContactInfo', null, 'Closed', 1),
+  (17, 'PersonalContactInfo', null, 'Student Parent', 1);
   
 insert into 
-  Email (id, address, defaultAddress, contactInfo, contactType, indexColumn, version)
+  Email (id, address, defaultAddress, contactInfo, indexColumn, version)
 values 
-  (1, 'school1@bogusmail.com', true, 1, 1, 0, 1),
-  (2, 'school2@bogusmail.com', true, 2, 1, 0, 1),
-  (3, 'student1@bogusmail.com', true, 3, 1, 0, 1),
-  (4, 'student2@bogusmail.com', true, 4, 1, 0, 1),
-  (5, 'guest1@bogusmail.com', true, 5, 1, 0, 1),
-  (6, 'guest2@bogusmail.com', true, 6, 1, 0, 1),
-  (7, 'user1@bogusmail.com', true, 7, 1, 0, 1),
-  (8, 'manager1@bogusmail.com', true, 8, 1, 0, 1),
-  (9, 'administrator1@bogusmail.com', true, 9, 1, 0, 1),
-  (10, 'student1@bogusmail.com', true, 10, 1, 0, 1),
-  (11, 'trusted@bogusmail.com', true, 11, 1, 0, 1),
-  (12, 'guider@bogusmail.com', true, 12, 1, 0, 1),
-  (13, 'teacher@bogusmail.com', true, 13, 1, 0, 1),
-  (14, 'stuproleader@bogusmail.com', true, 14, 1, 0, 1);
+  (1, 'school1@bogusmail.com', true, 1, 0, 1),
+  (2, 'school2@bogusmail.com', true, 2, 0, 1),
+  (3, 'student1@bogusmail.com', true, 3, 0, 1),
+  (4, 'student2@bogusmail.com', true, 4, 0, 1),
+  (5, 'guest1@bogusmail.com', true, 5, 0, 1),
+  (6, 'guest2@bogusmail.com', true, 6, 0, 1),
+  (7, 'user1@bogusmail.com', true, 7, 0, 1),
+  (8, 'manager1@bogusmail.com', true, 8, 0, 1),
+  (9, 'administrator1@bogusmail.com', true, 9, 0, 1),
+  (10, 'student1@bogusmail.com', true, 10, 0, 1),
+  (11, 'trusted@bogusmail.com', true, 11, 0, 1),
+  (12, 'guider@bogusmail.com', true, 12, 0, 1),
+  (13, 'teacher@bogusmail.com', true, 13, 0, 1),
+  (14, 'stuproleader@bogusmail.com', true, 14, 0, 1);
 
 insert into 
-  Person (id, version, birthday, sex, socialSecurityNumber, basicInfo, secureInfo)
+  Person (id, version, birthday, sex, socialSecurityNumber, basicInfo, secureInfo, refId)
 values 
-  (1, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '123411-7890', 'Test staff #1', false),
-  (2, 1, STR_TO_DATE('1 1 1970', '%d %m %Y'), 'MALE', '012345535-8901', 'Test staff #2', false),
-  (3, 1, STR_TO_DATE('1 1 1990', '%d %m %Y'), 'FEMALE', '123456-7890', 'Test student #1', false),
-  (4, 1, STR_TO_DATE('1 1 1990', '%d %m %Y'), 'MALE', '01234567-8901', 'Test student #2', false),
-  (5, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '121213-7890', 'Test User #1', false),
-  (6, 1, STR_TO_DATE('1 1 1970', '%d %m %Y'), 'MALE', '131214-8901', 'Test Manager #1', false),
-  (7, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '121216-7891', 'Test administrator #1', false),
-  (8, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '121217-7892', 'Test Student #1', false),
-  (9, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '000000-0000', 'Trusted System', false),
-  (10, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '000100-0000', 'Study Guider', false),
-  (11, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '000010-0000', 'Teacher', false),
-  (12, 1, STR_TO_DATE('1 1 1981', '%d %m %Y'), 'FEMALE', '000100-0000', 'SPLeader', false),
-  (13, 1, STR_TO_DATE('1 1 1981', '%d %m %Y'), 'FEMALE', '000100-0000', 'Test Student #2', false),
-  (14, 1, STR_TO_DATE('1 1 1956', '%d %m %Y'), 'MALE', '010100-2000', 'Closed', false),
-  (15, 1, STR_TO_DATE('1 1 1957', '%d %m %Y'), 'MALE', '010100-3000', 'Student Parent', false);
+  (1, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '123411-7890', 'Test staff #1', false, '1d7f0d612bc04b118f7a67cd29c1c2b1'),
+  (2, 1, STR_TO_DATE('1 1 1970', '%d %m %Y'), 'MALE', '012345535-8901', 'Test staff #2', false, '1d7f0d612bc04b118f7a67cd29c1c2b2'),
+  (3, 1, STR_TO_DATE('1 1 1990', '%d %m %Y'), 'FEMALE', '123456-7890', 'Test student #1', false, '1d7f0d612bc04b118f7a67cd29c1c2b3'),
+  (4, 1, STR_TO_DATE('1 1 1990', '%d %m %Y'), 'MALE', '01234567-8901', 'Test student #2', false, '1d7f0d612bc04b118f7a67cd29c1c2b4'),
+  (5, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '121213-7890', 'Test User #1', false, '1d7f0d612bc04b118f7a67cd29c1c2b5'),
+  (6, 1, STR_TO_DATE('1 1 1970', '%d %m %Y'), 'MALE', '131214-8901', 'Test Manager #1', false, '1d7f0d612bc04b118f7a67cd29c1c2b6'),
+  (7, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '121216-7891', 'Test administrator #1', false, '1d7f0d612bc04b118f7a67cd29c1c2b7'),
+  (8, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '121217-7892', 'Test Student #1', false, '1d7f0d612bc04b118f7a67cd29c1c2b8'),
+  (9, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '000000-0000', 'Trusted System', false, '1d7f0d612bc04b118f7a67cd29c1c2b9'),
+  (10, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '000100-0000', 'Study Guider', false, '1d7f0d612bc04b118f7a67cd29c1c2ba'),
+  (11, 1, STR_TO_DATE('1 1 1980', '%d %m %Y'), 'FEMALE', '000010-0000', 'Teacher', false, '1d7f0d612bc04b118f7a67cd29c1c2bb'),
+  (12, 1, STR_TO_DATE('1 1 1981', '%d %m %Y'), 'FEMALE', '000100-0000', 'SPLeader', false, '1d7f0d612bc04b118f7a67cd29c1c2bc'),
+  (13, 1, STR_TO_DATE('1 1 1981', '%d %m %Y'), 'FEMALE', '000100-0000', 'Test Student #2', false, '1d7f0d612bc04b118f7a67cd29c1c2bd'),
+  (14, 1, STR_TO_DATE('1 1 1956', '%d %m %Y'), 'MALE', '010100-2000', 'Closed', false, '1d7f0d612bc04b118f7a67cd29c1c2be'),
+  (15, 1, STR_TO_DATE('1 1 1957', '%d %m %Y'), 'MALE', '010100-3000', 'Student Parent', false, '1d7f0d612bc04b118f7a67cd29c1c2bf');
   
 insert into
-  User (id, person_id, firstName, lastName, contactInfo, version, archived)
+  User (id, person_id, firstName, lastName, contactInfo, version, archived, refId)
 values 
-  (1, 1, 'Test Guest', 'User #1', 5, 1, false),
-  (2, 2, 'Test Guest', 'User #2', 6, 1, false),
-  (3, 3, 'Tanya', 'Test #1', 3, 1, false),
-  (4, 4, 'David', 'Test #2', 4, 1, false),
-  (5, 5, 'Test User', 'User #3', 7, 1, false),
-  (6, 6, 'Test Manager', 'User #4', 8, 1, false),
-  (7, 7, 'Test Administrator', 'User #5', 9, 1, false),
-  (8, 8, 'Test Student', 'User #4', 10, 1, false),
-  (9, 9, 'Trusted System', 'Trusted system user', 11, 1, false),
-  (10, 10, 'Study Guider', 'Study Guider user', 12, 1, false),
-  (11, 11, 'Teacher', 'Teacher user', 13, 1, false),
-  (12, 12, 'SPLeader', 'SPLeader user', 14, 1, false),
-  (13, 13, 'Test Student2', 'User #4', 15, 1, false),
-  (14, 14, 'Test Closed', 'User #14', 16, 1, false),
-  (15, 15, 'Test Student Parent', 'User #15', 17, 1, false);
+  (1, 1, 'Test Guest', 'User #1', 5, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b1'),
+  (2, 2, 'Test Guest', 'User #2', 6, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b2'),
+  (3, 3, 'Tanya', 'Test #1', 3, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b3'),
+  (4, 4, 'David', 'Test #2', 4, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b4'),
+  (5, 5, 'Test User', 'User #3', 7, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b5'),
+  (6, 6, 'Test Manager', 'User #4', 8, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b6'),
+  (7, 7, 'Test Administrator', 'User #5', 9, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b7'),
+  (8, 8, 'Test Student', 'User #4', 10, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b8'),
+  (9, 9, 'Trusted System', 'Trusted system user', 11, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2b9'),
+  (10, 10, 'Study Guider', 'Study Guider user', 12, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2ba'),
+  (11, 11, 'Teacher', 'Teacher user', 13, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2bb'),
+  (12, 12, 'SPLeader', 'SPLeader user', 14, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2bc'),
+  (13, 13, 'Test Student2', 'User #4', 15, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2bd'),
+  (14, 14, 'Test Closed', 'User #14', 16, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2be'),
+  (15, 15, 'Test Student Parent', 'User #15', 17, 1, false, '2d7f0d612bc04b118f7a67cd29c1c2bf');
 
 update Person p
 set p.defaultUser_id = p.id;
@@ -314,28 +314,28 @@ values
   (2, 'Field #2', false);
   
 insert into 
-  Address (id, city, country, postalCode, streetAddress, name, contactInfo, contactType, indexColumn, defaultAddress, version)
+  Address (id, city, country, postalCode, streetAddress, name, contactInfo, indexColumn, defaultAddress, version)
 values 
-  (1, 'Eastbury', 'Senegal', '76763-3962', '2636 Johnston Harbors', null, 1, 1, 0, true, 1),
-  (2, 'Zambia', 'Portborough', '02531-1064', '430 Vesta Inlet', null, 2, 1, 0, true, 1),
-  (3, 'Southshire', 'Yemen', '17298', '6967 Bailee Mission', null, 3, 1, 0, true, 1),
-  (4, 'Northchester', 'Cuba', '97733', '556 Lupe Mountains', null, 4, 1, 0, true, 1),
-  (5, 'Shire', 'New-Zealand', '17298', '123 Mission', null, 7, 1, 0, true, 1),
-  (6, 'Chester', 'Belgium', '1111', '456 Mountains', null, 8, 1, 0, true, 1),
-  (7, 'Ushire', 'China', '17298', '123 Missions', null, 9, 1, 0, true, 1),
-  (8, 'Kishter', 'Brazil', '1111', '456 Tains', null, 10, 1, 0, true, 1);
+  (1, 'Eastbury', 'Senegal', '76763-3962', '2636 Johnston Harbors', null, 1, 0, true, 1),
+  (2, 'Zambia', 'Portborough', '02531-1064', '430 Vesta Inlet', null, 2, 0, true, 1),
+  (3, 'Southshire', 'Yemen', '17298', '6967 Bailee Mission', null, 3, 0, true, 1),
+  (4, 'Northchester', 'Cuba', '97733', '556 Lupe Mountains', null, 4, 0, true, 1),
+  (5, 'Shire', 'New-Zealand', '17298', '123 Mission', null, 7, 0, true, 1),
+  (6, 'Chester', 'Belgium', '1111', '456 Mountains', null, 8, 0, true, 1),
+  (7, 'Ushire', 'China', '17298', '123 Missions', null, 9, 0, true, 1),
+  (8, 'Kishter', 'Brazil', '1111', '456 Tains', null, 10, 0, true, 1);
   
 insert into 
-  PhoneNumber (id, number, defaultNumber, contactInfo, contactType, indexColumn, version)
+  PhoneNumber (id, number, defaultNumber, contactInfo, indexColumn, version)
 values 
-  (1, '+123 45 678 9012', true, 1, 1, 0, 1),
-  (2, '+234 56 789 0123', true, 2, 1, 0, 1),
-  (3, '+456 78 901 2345', true, 3, 1, 0, 1),
-  (4, '+567 89 012 3456', true, 4, 1, 0, 1),
-  (5, '+456 78 901 2347', true, 7, 1, 0, 1),
-  (6, '+567 89 012 3458', true, 8, 1, 0, 1),
-  (7, '+56 78 901 2347', true, 9, 1, 0, 1),
-  (8, '+67 89 012 3458', true, 10, 1, 0, 1);
+  (1, '+123 45 678 9012', true, 1, 0, 1),
+  (2, '+234 56 789 0123', true, 2, 0, 1),
+  (3, '+456 78 901 2345', true, 3, 0, 1),
+  (4, '+567 89 012 3456', true, 4, 0, 1),
+  (5, '+456 78 901 2347', true, 7, 0, 1),
+  (6, '+567 89 012 3458', true, 8, 0, 1),
+  (7, '+56 78 901 2347', true, 9, 0, 1),
+  (8, '+67 89 012 3458', true, 10, 0, 1);
   
 insert into
   ContactURLType (id, name, version, archived)
@@ -351,10 +351,16 @@ values
   (4, 'http://www.student2webpage.com', 4, 1, 0, 1);
   
 insert into 
-  School (id, name, code, contactInfo, version, field, archived)
+  School (id, name, code, version, field, archived)
 values 
-  (1, 'School #1', 'TST1', 1, 1, 1, false),
-  (2, 'School #2', 'TST2', 2, 1, 1, false);
+  (1, 'School #1', 'TST1', 1, 1, false),
+  (2, 'School #2', 'TST2', 1, 1, false);
+
+insert into
+  __SchoolContactInfos (school, typedContactInfo)
+values
+  (1, 1),
+  (2, 2);
   
 insert into 
   SchoolVariableKey (id, userEditable, variableKey, variableName, variableType, version)
@@ -463,9 +469,9 @@ values
   (3, 3, 13, 1);
 
 insert into StudentGroupUser
-  (id, studentGroup, staffMember_id, groupAdvisor, studyAdvisor, messageRecipient, version)
+  (id, studentGroup, staffMember_id, groupAdvisor, studyAdvisor, specialEducationTeacher, messageRecipient, version)
 values 
-  (1, 3, 10, false, false, false, 1);
+  (1, 3, 10, false, false, false, false, 1);
   
 insert into StudentStudyEndReason 
   (id, name, parentReason, archived, version)
@@ -480,41 +486,49 @@ values
   (2, 'Tester #2', STR_TO_DATE('1 1 2011', '%d %m %Y'), 'Test text #2', 'PHONE', 3, 1, false);
 
 insert into
-   ClientApplication (id, clientName, clientId, clientSecret, skipPrompt)
+   ClientApplication (id, active, allowAllRedirectURIs, clientName, clientId, clientSecret, skipPrompt)
 values
-    (1, 'Clientapp without prompt skipping', '854885cf-2284-4b17-b63c-a8b189535f8d', 'cqJ4J1if8ca5RMUqaYyFPYToxfFxt2YT8PXL3pNygPClnjJdt55lrFs6k1SZ6colJN24YEtZ7bhFW29S', false),
-    (2, 'Clientapp with prompt skipping', 'a46d97f8-c37b-4bef-afe4-369a2481f632', 'n22FKq4WBSJxX91ekTnx4F7KdmcGsVsXL2XEplCfm9fYrNbGRyp7CpXiGiu4TaL25lceLchFatjCpSCU', true);
-   
+    (1, true, true, 'Clientapp without prompt skipping', '854885cf-2284-4b17-b63c-a8b189535f8d', 'cqJ4J1if8ca5RMUqaYyFPYToxfFxt2YT8PXL3pNygPClnjJdt55lrFs6k1SZ6colJN24YEtZ7bhFW29S', false),
+    (2, true, true, 'Clientapp with prompt skipping', 'a46d97f8-c37b-4bef-afe4-369a2481f632', 'n22FKq4WBSJxX91ekTnx4F7KdmcGsVsXL2XEplCfm9fYrNbGRyp7CpXiGiu4TaL25lceLchFatjCpSCU', true);
+
 insert into
-   ClientApplicationAuthorizationCode (id, authorizationCode, redirectUrl, user_id, app_id)
+  ClientApplicationScopes (clientApplication, scope) 
+  select id, 'legacy' from ClientApplication;
+
+insert into
+   ClientApplicationAuthorizationCode (id, authorizationCode, redirectUrl, user_id, app_id, issuedAt)
 values
 /**   
 Old. Needed anymore?
 **/
-    (1, 'ff81d5b8500c773e7a1776a7963801e3', 'https://localhost:8443/oauth2ClientTest/success', 1, 1),
+    (1, 'ff81d5b8500c773e7a1776a7963801e3', 'https://localhost:8443/oauth2ClientTest/success', 1, 1, date_add(now(), interval 1 day)),
 /** GUEST ROLE**/
-    (2, 'ff81d5b8500c773e7a1776a7963801e4', 'https://localhost:8443/oauth2ClientTest/success', 2, 1),
+    (2, 'ff81d5b8500c773e7a1776a7963801e4', 'https://localhost:8443/oauth2ClientTest/success', 2, 1, date_add(now(), interval 1 day)),
 /** USER ROLE**/    
-    (3, 'ff81d5b8500c773e7a1776a7963801e5', 'https://localhost:8443/oauth2ClientTest/success', 5, 1),
+    (3, 'ff81d5b8500c773e7a1776a7963801e5', 'https://localhost:8443/oauth2ClientTest/success', 5, 1, date_add(now(), interval 1 day)),
 /** MANAGER ROLE**/
-    (4, 'ff81d5b8500c773e7a1776a7963801e6', 'https://localhost:8443/oauth2ClientTest/success', 6, 1),
+    (4, 'ff81d5b8500c773e7a1776a7963801e6', 'https://localhost:8443/oauth2ClientTest/success', 6, 1, date_add(now(), interval 1 day)),
 /** ADMINISTRATOER ROLE**/
-    (5, 'ff81d5b8500c773e7a1776a7963801e7', 'https://localhost:8443/oauth2ClientTest/success', 7, 1),
+    (5, 'ff81d5b8500c773e7a1776a7963801e7', 'https://localhost:8443/oauth2ClientTest/success', 7, 1, date_add(now(), interval 1 day)),
 /** STUDENT ROLE**/
-    (6, 'ff81d5b8500c773e7a1776a7963801e8', 'https://localhost:8443/oauth2ClientTest/success', 8, 1),
+    (6, 'ff81d5b8500c773e7a1776a7963801e8', 'https://localhost:8443/oauth2ClientTest/success', 8, 1, date_add(now(), interval 1 day)),
 /** TRUSTED_SYSTEM ROLE**/
-    (7, 'ff81d5b8500c773e7a1776a7963801e9', 'https://localhost:8443/oauth2ClientTest/success', 9, 1),
+    (7, 'ff81d5b8500c773e7a1776a7963801e9', 'https://localhost:8443/oauth2ClientTest/success', 9, 1, date_add(now(), interval 1 day)),
 /** STUDY_GUIDER ROLE**/
-    (8, 'ff81d5b8500c773e7a1776a7963801e0', 'https://localhost:8443/oauth2ClientTest/success', 10, 1),
+    (8, 'ff81d5b8500c773e7a1776a7963801e0', 'https://localhost:8443/oauth2ClientTest/success', 10, 1, date_add(now(), interval 1 day)),
 /** TEACHER ROLE**/
-    (9, 'ff81d5b8500c773e7a1776a7963801e1', 'https://localhost:8443/oauth2ClientTest/success', 11, 1),
+    (9, 'ff81d5b8500c773e7a1776a7963801e1', 'https://localhost:8443/oauth2ClientTest/success', 11, 1, date_add(now(), interval 1 day)),
 /** STUDY_PROGRAMME_LEADER ROLE**/
-    (10, 'ff81d5b8500c773e7a1776a7963801e2', 'https://localhost:8443/oauth2ClientTest/success', 12, 1),
+    (10, 'ff81d5b8500c773e7a1776a7963801e2', 'https://localhost:8443/oauth2ClientTest/success', 12, 1, date_add(now(), interval 1 day)),
 /** CLOSED ROLE**/
-    (11, 'ff81d5b8500c773e7a1776a796380166', 'https://localhost:8443/oauth2ClientTest/success', 14, 1),
+    (11, 'ff81d5b8500c773e7a1776a796380166', 'https://localhost:8443/oauth2ClientTest/success', 14, 1, date_add(now(), interval 1 day)),
 /** STUDENT_PARENT ROLE**/
-    (12, 'ff81d5b8500c773e7a1776a796380115', 'https://localhost:8443/oauth2ClientTest/success', 15, 1);    
-        
+    (12, 'ff81d5b8500c773e7a1776a796380115', 'https://localhost:8443/oauth2ClientTest/success', 15, 1, date_add(now(), interval 1 day));
+
+insert into
+  ClientApplicationAuthorizationCodeScopes (authorizationCode, scope) 
+  select id, 'legacy' from ClientApplicationAuthorizationCode;
+    
 insert into 
   CourseUser (id, course, version)
 values 
@@ -552,9 +566,9 @@ values
   (1, 5, 1);
 
 insert into Defaults 
-  (id, educationalTimeUnit, courseState, version, courseParticipationType, courseEnrolmentType, organization, studentDefaultContactType, userDefaultContactType)
+  (id, educationalTimeUnit, courseState, version, courseParticipationType, courseEnrolmentType, organization)
 values
-  (1, 1, 1, 1, 1, 1, 1, 1, 1);
+  (1, 1, 1, 1, 1, 1, 1);
 
 DELETE FROM hibernate_sequences WHERE sequence_name = 'CourseModule';
 INSERT INTO hibernate_sequences (sequence_name, sequence_next_hi_value) 

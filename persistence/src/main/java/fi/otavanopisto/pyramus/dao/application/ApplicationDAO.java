@@ -5,7 +5,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Set;
 
-import org.apache.commons.lang.StringUtils;
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.queryparser.classic.ParseException;
 import org.apache.lucene.queryparser.classic.QueryParser;
@@ -24,6 +23,7 @@ import fi.otavanopisto.pyramus.domainmodel.students.Student;
 import fi.otavanopisto.pyramus.domainmodel.users.StaffMember;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
 import fi.otavanopisto.pyramus.persistence.search.SearchResult;
+import fi.otavanopisto.pyramus.util.StringUtils;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
@@ -68,7 +68,7 @@ public class ApplicationDAO extends PyramusEntityDAO<Application> {
     return application;
   }
   
-  public SearchResult<Application> searchApplications(int resultsPerPage, int page, String applicantName, Set<String> lines, ApplicationState state, boolean filterArchived) {
+  public SearchResult<Application> searchApplications(int resultsPerPage, int page, String applicantName, Set<String> lines, ApplicationState state, String contractSchool, boolean filterArchived) {
     
     if (lines.isEmpty()) {
       return new SearchResult<>(0, 0, 0, 0, 0, Collections.emptyList());
@@ -89,11 +89,18 @@ public class ApplicationDAO extends PyramusEntityDAO<Application> {
       queryBuilder.append(")");
     }
     
+    if (!StringUtils.isBlank(contractSchool)) {
+      queryBuilder.append("+(");
+      queryBuilder.append(String.format("formData:*%s*", QueryParser.escape(contractSchool)));
+      queryBuilder.append(")");
+    }
+    
     EntityManager entityManager = getEntityManager();
     SearchSession session = Search.session(entityManager);
 
     try {
       QueryParser parser = new QueryParser("", new StandardAnalyzer());
+      parser.setAllowLeadingWildcard(true); // because potentially doing a substring search on formData :|
       String queryString = queryBuilder.toString();
       Query luceneQuery;
 

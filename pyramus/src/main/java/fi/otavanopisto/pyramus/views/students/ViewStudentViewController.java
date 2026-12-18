@@ -10,6 +10,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,7 +24,6 @@ import java.util.stream.Collectors;
 import jakarta.enterprise.inject.spi.CDI;
 
 import org.apache.commons.collections.CollectionUtils;
-import org.apache.commons.lang3.StringUtils;
 
 import com.fasterxml.jackson.core.JsonGenerationException;
 import com.fasterxml.jackson.databind.JsonMappingException;
@@ -48,6 +48,7 @@ import fi.otavanopisto.pyramus.dao.grading.TransferCreditDAO;
 import fi.otavanopisto.pyramus.dao.matriculation.MatriculationExamAttendanceDAO;
 import fi.otavanopisto.pyramus.dao.matriculation.MatriculationExamEnrollmentDAO;
 import fi.otavanopisto.pyramus.dao.matriculation.MatriculationGradeDAO;
+import fi.otavanopisto.pyramus.dao.matriculation.MatriculationPersonFlagDAO;
 import fi.otavanopisto.pyramus.dao.projects.StudentProjectDAO;
 import fi.otavanopisto.pyramus.dao.reports.ReportDAO;
 import fi.otavanopisto.pyramus.dao.students.StudentCardDAO;
@@ -83,6 +84,7 @@ import fi.otavanopisto.pyramus.domainmodel.grading.TransferCredit;
 import fi.otavanopisto.pyramus.domainmodel.matriculation.MatriculationExamAttendance;
 import fi.otavanopisto.pyramus.domainmodel.matriculation.MatriculationExamEnrollment;
 import fi.otavanopisto.pyramus.domainmodel.matriculation.MatriculationGrade;
+import fi.otavanopisto.pyramus.domainmodel.matriculation.MatriculationPersonFlag;
 import fi.otavanopisto.pyramus.domainmodel.projects.StudentProject;
 import fi.otavanopisto.pyramus.domainmodel.projects.StudentProjectModule;
 import fi.otavanopisto.pyramus.domainmodel.projects.StudentProjectSubjectCourse;
@@ -108,21 +110,24 @@ import fi.otavanopisto.pyramus.framework.UserUtils;
 import fi.otavanopisto.pyramus.koski.KoskiConsts;
 import fi.otavanopisto.pyramus.koski.KoskiController;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamAttendanceStatus;
+import fi.otavanopisto.pyramus.matriculation.MatriculationExamEnrollmentFlag;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamEnrollmentState;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamGrade;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamSubject;
 import fi.otavanopisto.pyramus.matriculation.MatriculationExamTerm;
+import fi.otavanopisto.pyramus.rest.controller.permissions.PyramusViewPermissions;
 import fi.otavanopisto.pyramus.security.impl.Permissions;
 import fi.otavanopisto.pyramus.tor.StudentTOR;
 import fi.otavanopisto.pyramus.tor.StudentTORController;
-import fi.otavanopisto.pyramus.tor.StudentTORController.StudentTORHandling;
+import fi.otavanopisto.pyramus.tor.StudentTORController.StudentTORFlags;
 import fi.otavanopisto.pyramus.tor.TORCourse;
 import fi.otavanopisto.pyramus.tor.TORSubject;
 import fi.otavanopisto.pyramus.tor.curriculum.TORCurriculum;
 import fi.otavanopisto.pyramus.tor.curriculum.TORCurriculumModule;
 import fi.otavanopisto.pyramus.tor.curriculum.TORCurriculumSubject;
+import fi.otavanopisto.pyramus.util.ContactInfoUtils;
 import fi.otavanopisto.pyramus.util.StringAttributeComparator;
-import fi.otavanopisto.pyramus.views.PyramusViewPermissions;
+import fi.otavanopisto.pyramus.util.StringUtils;
 import fi.otavanopisto.pyramus.ytl.YTLAineKoodi;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
@@ -143,6 +148,7 @@ public class ViewStudentViewController extends PyramusViewController2 implements
   @Override
   protected boolean checkAccess(RequestContext requestContext) {
     StaffMemberDAO staffMemberDAO = DAOFactory.getInstance().getStaffMemberDAO();
+    StudentDAO studentDAO = DAOFactory.getInstance().getStudentDAO();
     PersonDAO personDAO = DAOFactory.getInstance().getPersonDAO();
 
     Long loggedUserId = requestContext.getLoggedUserId();
@@ -153,6 +159,13 @@ public class ViewStudentViewController extends PyramusViewController2 implements
     }
     else {
       Long personId = requestContext.getLong("person");
+      if (personId == null) {
+        Long studentId = requestContext.getLong("student");
+        Student student = studentDAO.findById(studentId);
+        if (student != null) {
+          personId = student.getPersonId();
+        }
+      }
       Person person = personDAO.findById(personId);
 
       // #1416: Staff members may only access students of their specified study programmes
@@ -223,6 +236,13 @@ public class ViewStudentViewController extends PyramusViewController2 implements
     StaffMember loggedUser = staffMemberDAO.findById(loggedUserId);
     
     Long personId = pageRequestContext.getLong("person");
+    if (personId == null) {
+      Long studentId = pageRequestContext.getLong("student");
+      Student student = studentDAO.findById(studentId);
+      if (student != null) {
+        personId = student.getPersonId();
+      }
+    }
     
     Person person = personDAO.findById(personId);
     
@@ -308,6 +328,7 @@ public class ViewStudentViewController extends PyramusViewController2 implements
       JSONObject obj = new JSONObject();
       obj.put("id", report.getId().toString());
       obj.put("name", report.getName());
+      obj.put("format", report.getFormat().name());
       studentReportsJSON.add(obj);
     }
     
@@ -909,7 +930,10 @@ public class ViewStudentViewController extends PyramusViewController2 implements
         studentParentJSON.put("firstName", studentParentInvitation.getFirstName());
         studentParentJSON.put("lastName", studentParentInvitation.getLastName());
         studentParentJSON.put("email", studentParentInvitation.getEmail());
+        studentParentJSON.put("refreshable", UserUtils.isValidInvitation(studentParentInvitation));
         studentParentJSON.put("continuedViewPermission", studentParentInvitation.isContinuedViewPermission());
+        studentParentJSON.put("continuedViewPermissionModified", studentParentInvitation.getContinuedViewPermissionModified() != null
+            ? studentParentInvitation.getContinuedViewPermissionModified().getTime() : null);
         arr.add(studentParentJSON);
       }
       studentHasParentInvitations.put(student.getId(), !studentParentInvitations.isEmpty());
@@ -920,17 +944,21 @@ public class ViewStudentViewController extends PyramusViewController2 implements
       for (StudentParentChild studentParentChild : studentParentChilds) {
         StudentParent studentParent = studentParentChild.getStudentParent();
         JSONObject studentParentJSON = new JSONObject();
+        studentParentJSON.put("childId", studentParentChild.getId());
         studentParentJSON.put("personId", studentParent.getPersonId());
         studentParentJSON.put("userId", studentParent.getId());
         studentParentJSON.put("firstName", studentParent.getFirstName());
         studentParentJSON.put("lastName", studentParent.getLastName());
-        
+        studentParentJSON.put("active", studentParent.isActiveParentOf(student));
+
         String emails =
             studentParent.getContactInfo() != null && studentParent.getContactInfo().getEmails() != null 
             ? studentParent.getContactInfo().getEmails().stream().map(Email::getAddress).collect(Collectors.joining(", "))
             : null;
         studentParentJSON.put("email", emails);
         studentParentJSON.put("continuedViewPermission", studentParentChild.isContinuedViewPermission());
+        studentParentJSON.put("continuedViewPermissionModified", studentParentChild.getContinuedViewPermissionModified() != null
+            ? studentParentChild.getContinuedViewPermissionModified().getTime() : null);
         arr.add(studentParentJSON);
       }
       studentHasParents.put(student.getId(), !studentParentChilds.isEmpty());
@@ -939,7 +967,7 @@ public class ViewStudentViewController extends PyramusViewController2 implements
       studentValidations.addAll(ViewStudentTools.validate(student));
 
       try {
-        StudentTOR tor = StudentTORController.constructStudentTOR(student, StudentTORHandling.CURRICULUM_MOVE_INCLUDED);
+        StudentTOR tor = StudentTORController.constructStudentTOR(student, EnumSet.of(StudentTORFlags.CURRICULUM, StudentTORFlags.MOVE_INCLUDED));
         subjectCredits.put(student.getId(), tor);
       } catch (Exception ex) {
         logger.log(Level.SEVERE, String.format("Failed to construct TOR for student %d", student.getId()), ex);
@@ -973,7 +1001,11 @@ public class ViewStudentViewController extends PyramusViewController2 implements
     }
 
     constructMatriculationTabContent(person, pageRequestContext);
-    
+
+    // AdditionalInfos
+    JSONObject studentAdditionalContactInfosJSON = ContactInfoUtils.getPersonAdditionalContactInfos(students);
+    setJsDataVariable(pageRequestContext, "studentAdditionalContactInfos", studentAdditionalContactInfosJSON.toString());
+
     setJsDataVariable(pageRequestContext, "studentAssessments", studentAssessmentsJSON.toString());
     setJsDataVariable(pageRequestContext, "linkedCourseAssessments", linkedCourseAssessments.toString());
     setJsDataVariable(pageRequestContext, "linkedTransferCredits", linkedTransferCredits.toString());
@@ -1038,21 +1070,20 @@ public class ViewStudentViewController extends PyramusViewController2 implements
   private void constructMatriculationTabContent(Person person, PageRequestContext pageRequestContext) {
     try {
       Student latestStudent = person.getLatestStudent();
-      String code = 
-          latestStudent != null &&
-          latestStudent.getStudyProgramme() != null &&
-          latestStudent.getStudyProgramme().getCategory() !=  null &&
-          latestStudent.getStudyProgramme().getCategory().getEducationType() != null &&
-          latestStudent.getStudyProgramme().getCategory().getEducationType().getCode() != null
-          ? latestStudent.getStudyProgramme().getCategory().getEducationType().getCode() : null;
-      boolean isHighSchoolStudent = StringUtils.equalsIgnoreCase(PyramusConsts.STUDYPROGRAMME_LUKIO, code);
+      String educationTypeCode = latestStudent != null ? latestStudent.getEducationTypeCode() : null;
+      boolean isHighSchoolStudent = StringUtils.equalsIgnoreCase(PyramusConsts.Lukio.EDUCATION_TYPE, educationTypeCode);
       
       if (!isHighSchoolStudent ||
           latestStudent == null ||
           latestStudent.getCurriculum() == null) {
         return;
       }
-  
+
+      MatriculationPersonFlagDAO matriculationPersonFlagDAO = DAOFactory.getInstance().getMatriculationPersonFlagDAO();
+      List<MatriculationPersonFlag> matriculationPersonFlagEntities = matriculationPersonFlagDAO.listByPerson(person);
+      Set<MatriculationExamEnrollmentFlag> matriculationPersonFlags = matriculationPersonFlagEntities.stream().map(MatriculationPersonFlag::getFlag).collect(Collectors.toSet());
+      pageRequestContext.getRequest().setAttribute("matriculationPersonFlags", matriculationPersonFlags);
+
       TORCurriculum torCurriculum;
       try {
         torCurriculum = StudentTORController.getCurriculum(latestStudent);
@@ -1063,7 +1094,7 @@ public class ViewStudentViewController extends PyramusViewController2 implements
   
       StudentTOR studentTOR;
       try {
-        studentTOR = StudentTORController.constructStudentTOR(latestStudent, torCurriculum, StudentTORHandling.CURRICULUM_MOVE_INCLUDED);
+        studentTOR = StudentTORController.constructStudentTOR(latestStudent, torCurriculum, EnumSet.of(StudentTORFlags.CURRICULUM, StudentTORFlags.MOVE_INCLUDED));
       } catch (Exception e) {
         logger.log(Level.SEVERE, String.format("Couldn't load StudentTOR for student %d", latestStudent.getId()), e);
         return;
@@ -1113,8 +1144,6 @@ public class ViewStudentViewController extends PyramusViewController2 implements
       List<MatriculationGrade> personGrades = matriculationGradeDAO.listBy(person);
       for (MatriculationGrade matriculationGrade : personGrades) {
         String term = matriculationGrade.getTerm().name() + matriculationGrade.getYear();
-        MatriculationExamGrade grade = matriculationGrade != null ? matriculationGrade.getGrade() : null;
-        LocalDate gradeDate = matriculationGrade != null ? matriculationGrade.getGradeDate() : null;
         
         MatriculationEnrollmentBean termBean = termBeans.get(term);
         if (termBean == null) {
@@ -1133,8 +1162,9 @@ public class ViewStudentViewController extends PyramusViewController2 implements
         }
         
         if (attendanceBean != null) {
-          attendanceBean.setGrade(grade);
-          attendanceBean.setGradeDate(gradeDate);
+          attendanceBean.setGrade(matriculationGrade.getGrade());
+          attendanceBean.setGradeDate(matriculationGrade.getGradeDate());
+          attendanceBean.setTotalPoints(matriculationGrade.getTotalPoints());
         }
       }
   
@@ -1156,6 +1186,7 @@ public class ViewStudentViewController extends PyramusViewController2 implements
   
       Collection<MatriculationEnrollmentBean> enrollmentBeans = termBeans.values();
       
+      pageRequestContext.getRequest().setAttribute("isMatriculationStudent", true);
       pageRequestContext.getRequest().setAttribute("termOptions", termOptions);   
       pageRequestContext.getRequest().setAttribute("matriculationCurriculumOk", torCurriculum != null);   
       pageRequestContext.getRequest().setAttribute("matriculationExamTerms", enrollmentBeans);
@@ -1292,6 +1323,7 @@ public class ViewStudentViewController extends PyramusViewController2 implements
     private final String subjectName;
     private MatriculationExamGrade grade;
     private LocalDate gradeDate;
+    private Integer totalPoints;
 
     public MatriculationAttendanceBean(MatriculationExamSubject subject, String subjectName, Double sumMandatoryModuleLength, Double sumCompletedMandatoryModuleLength, List<MatriculationAttendanceModuleBean> modules) {
       this.subject = subject;
@@ -1335,6 +1367,14 @@ public class ViewStudentViewController extends PyramusViewController2 implements
 
     public MatriculationExamSubject getSubject() {
       return subject;
+    }
+
+    public Integer getTotalPoints() {
+      return totalPoints;
+    }
+
+    public void setTotalPoints(Integer totalPoints) {
+      this.totalPoints = totalPoints;
     }
   }
   

@@ -15,6 +15,7 @@ import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexedEmbedded;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexingDependency;
 
+import fi.otavanopisto.pyramus.dao.ModificationTrackedEntity;
 import fi.otavanopisto.pyramus.domainmodel.base.ArchivableEntity;
 import fi.otavanopisto.pyramus.domainmodel.base.CourseBase;
 import fi.otavanopisto.pyramus.domainmodel.base.Organization;
@@ -39,7 +40,7 @@ import jakarta.persistence.TemporalType;
 @Entity
 @Indexed
 @PrimaryKeyJoinColumn(name="id")
-public class Course extends CourseBase implements ArchivableEntity, ContextReference {
+public class Course extends CourseBase implements ArchivableEntity, ModificationTrackedEntity, ContextReference {
 
   public void setModule(Module module) {
     this.module = module;

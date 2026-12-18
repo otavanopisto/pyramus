@@ -61,6 +61,17 @@
               <div>${fn:escapeXml(student.fullName)}</div>
             </div>
             
+            <div>
+              <c:if test="${empty student.person.birthday}">
+                <b style="color: red"><fmt:message key="studentparents.createStudentParentRegistration.warning.studentHasNoBirthday"/></b>
+              </c:if>
+
+              <%-- == should work here as it should ignore both null and true --%>
+              <c:if test="${student.person.isUnderAge() == false}">
+                <b style="color: red"><fmt:message key="studentparents.createStudentParentRegistration.warning.studentIsFullage"/></b>
+              </c:if>
+            </div>
+
             <div class="genericFormSection">
               <jsp:include page="/templates/generic/fragments/formtitle.jsp">
                 <jsp:param name="titleLocale" value="studentparents.createStudentParentRegistration.firstNameTitle"/>

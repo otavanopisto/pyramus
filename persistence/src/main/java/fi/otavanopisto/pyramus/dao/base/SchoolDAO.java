@@ -8,9 +8,10 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Root;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.queryparser.classic.ParseException;
 import org.apache.lucene.queryparser.classic.QueryParser;
@@ -24,7 +25,6 @@ import org.hibernate.search.mapper.orm.session.SearchSession;
 import fi.otavanopisto.pyramus.dao.DAOFactory;
 import fi.otavanopisto.pyramus.dao.PyramusEntityDAO;
 import fi.otavanopisto.pyramus.domainmodel.base.BillingDetails;
-import fi.otavanopisto.pyramus.domainmodel.base.ContactInfo;
 import fi.otavanopisto.pyramus.domainmodel.base.School;
 import fi.otavanopisto.pyramus.domainmodel.base.SchoolField;
 import fi.otavanopisto.pyramus.domainmodel.base.SchoolVariable;
@@ -51,12 +51,10 @@ public class SchoolDAO extends PyramusEntityDAO<School> {
    * @return The created school
    */
   public School create(String code, String name, SchoolField schoolField, StudentGroup studentGroup, BillingDetails billingDetails) {
-    ContactInfo contactInfo = new ContactInfo();
     School school = new School();
     school.setCode(code);
     school.setName(name);
     school.setField(schoolField);
-    school.setContactInfo(contactInfo);
     school.setBillingDetails(billingDetails);
     school.setStudentGroup(studentGroup);
     return persist(school);
@@ -98,11 +96,13 @@ public class SchoolDAO extends PyramusEntityDAO<School> {
     CriteriaBuilder criteriaBuilder = entityManager.getCriteriaBuilder();
     CriteriaQuery<School> criteria = criteriaBuilder.createQuery(School.class);
     Root<SchoolVariable> root = criteria.from(SchoolVariable.class);
+    Join<SchoolVariable, School> school = root.join(SchoolVariable_.school);
     criteria.select(root.get(SchoolVariable_.school));
     criteria.where(
         criteriaBuilder.and(
             criteriaBuilder.equal(root.get(SchoolVariable_.key), schoolVariableKey),
-            criteriaBuilder.equal(root.get(SchoolVariable_.value), value)
+            criteriaBuilder.equal(root.get(SchoolVariable_.value), value),
+            criteriaBuilder.equal(school.get(School_.archived), Boolean.FALSE)
         ));
     
     return entityManager.createQuery(criteria).getResultList();
@@ -245,11 +245,6 @@ public class SchoolDAO extends PyramusEntityDAO<School> {
     return school;
   }
   
-  public School updateContactInfo(School school, ContactInfo contactInfo) {
-    school.setContactInfo(contactInfo);
-    return persist(school);
-  }
-
   public School updateTags(School school, Set<Tag> tags) {
     EntityManager entityManager = getEntityManager();
     

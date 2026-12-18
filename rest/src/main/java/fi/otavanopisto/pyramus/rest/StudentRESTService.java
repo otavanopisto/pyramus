@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -37,8 +38,8 @@ import jakarta.ws.rs.core.Response.ResponseBuilder;
 import jakarta.ws.rs.core.Response.Status;
 
 import org.apache.commons.codec.digest.DigestUtils;
-import org.apache.commons.collections.CollectionUtils;
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.EnumUtils;
 import org.apache.commons.lang3.time.DateUtils;
 
 import fi.otavanopisto.pyramus.PyramusConsts;
@@ -68,12 +69,15 @@ import fi.otavanopisto.pyramus.domainmodel.base.StudyProgramme;
 import fi.otavanopisto.pyramus.domainmodel.base.StudyProgrammeCategory;
 import fi.otavanopisto.pyramus.domainmodel.base.VariableType;
 import fi.otavanopisto.pyramus.domainmodel.courses.Course;
+import fi.otavanopisto.pyramus.domainmodel.courses.CourseParticipationType;
 import fi.otavanopisto.pyramus.domainmodel.courses.CourseStudent;
 import fi.otavanopisto.pyramus.domainmodel.grading.CourseAssessment;
 import fi.otavanopisto.pyramus.domainmodel.grading.CourseAssessmentRequest;
 import fi.otavanopisto.pyramus.domainmodel.grading.CreditLink;
 import fi.otavanopisto.pyramus.domainmodel.grading.Grade;
 import fi.otavanopisto.pyramus.domainmodel.grading.TransferCredit;
+import fi.otavanopisto.pyramus.domainmodel.reports.Report;
+import fi.otavanopisto.pyramus.domainmodel.reports.ReportFileFormat;
 import fi.otavanopisto.pyramus.domainmodel.students.Student;
 import fi.otavanopisto.pyramus.domainmodel.students.StudentActivityType;
 import fi.otavanopisto.pyramus.domainmodel.students.StudentCard;
@@ -100,6 +104,10 @@ import fi.otavanopisto.pyramus.domainmodel.worklist.WorklistItemTemplate;
 import fi.otavanopisto.pyramus.framework.StaffMemberProperties;
 import fi.otavanopisto.pyramus.framework.UserUtils;
 import fi.otavanopisto.pyramus.persistence.search.SearchResult;
+import fi.otavanopisto.pyramus.reports.FTLReportsController;
+import fi.otavanopisto.pyramus.reports.FTLReportsController.ReportFormat;
+import fi.otavanopisto.pyramus.reports.ReportLanguage;
+import fi.otavanopisto.pyramus.rest.annotation.AuthScope;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit.Handling;
 import fi.otavanopisto.pyramus.rest.annotation.RESTPermit.Style;
@@ -111,6 +119,7 @@ import fi.otavanopisto.pyramus.rest.controller.LanguageController;
 import fi.otavanopisto.pyramus.rest.controller.MunicipalityController;
 import fi.otavanopisto.pyramus.rest.controller.NationalityController;
 import fi.otavanopisto.pyramus.rest.controller.PersonController;
+import fi.otavanopisto.pyramus.rest.controller.ReportController;
 import fi.otavanopisto.pyramus.rest.controller.SchoolController;
 import fi.otavanopisto.pyramus.rest.controller.StudentActivityTypeController;
 import fi.otavanopisto.pyramus.rest.controller.StudentContactLogEntryCommentController;
@@ -151,12 +160,14 @@ import fi.otavanopisto.pyramus.rest.model.worklist.CourseBillingRestModel;
 import fi.otavanopisto.pyramus.rest.model.worklist.WorklistCoursePrice;
 import fi.otavanopisto.pyramus.rest.security.RESTSecurity;
 import fi.otavanopisto.pyramus.rest.util.ISO8601Timestamp;
+import fi.otavanopisto.pyramus.rest.util.PyramusRestUtils;
 import fi.otavanopisto.pyramus.security.impl.SessionController;
 import fi.otavanopisto.pyramus.security.impl.permissions.OrganizationPermissions;
 import fi.otavanopisto.pyramus.tor.StudentTOR;
 import fi.otavanopisto.pyramus.tor.StudentTORController;
+import fi.otavanopisto.pyramus.tor.StudentTORController.StudentTORFlags;
 import fi.otavanopisto.pyramus.tor.TORCourseLengthUnit;
-import fi.otavanopisto.pyramus.tor.StudentTORController.StudentTORHandling;
+import fi.otavanopisto.pyramus.util.StringUtils;
 import fi.otavanopisto.security.LoggedIn;
 
 @Path("/students")
@@ -164,6 +175,7 @@ import fi.otavanopisto.security.LoggedIn;
 @Consumes("application/json")
 @Stateful
 @RequestScoped
+@AuthScope(AuthScope.LEGACY)
 public class StudentRESTService extends AbstractRESTService {
 
   @Inject
@@ -255,6 +267,12 @@ public class StudentRESTService extends AbstractRESTService {
   
   @Inject
   private StudentCardDAO studentCardDAO;
+  
+  @Inject
+  private FTLReportsController certificateReportsController;
+  
+  @Inject
+  private ReportController reportController;
   
   private static final String USERVARIABLE_SUBJECT_CHOICES_AIDINKIELI = "lukioAidinkieli";
   private static final String USERVARIABLE_SUBJECT_CHOICES_USKONTO = "lukioUskonto";
@@ -1198,7 +1216,8 @@ public class StudentRESTService extends AbstractRESTService {
     boolean groupAdvisor = false;
     boolean studyAdvisor = false;
     boolean messageRecipient = false;
-    StudentGroupUser studentGroupUser = studentGroupController.createStudentGroupStaffMember(studentGroup, staffMember, groupAdvisor, studyAdvisor, messageRecipient, sessionController.getUser());
+    boolean specialEducationTeacher = false;
+    StudentGroupUser studentGroupUser = studentGroupController.createStudentGroupStaffMember(studentGroup, staffMember, groupAdvisor, studyAdvisor, specialEducationTeacher, messageRecipient, sessionController.getUser());
 
     return Response.ok(objectFactory.createModel(studentGroupUser)).build();
   }
@@ -2259,12 +2278,8 @@ public class StudentRESTService extends AbstractRESTService {
           // Determine billing number from student's study programme
           // (high school if applicable, elementary as fallback)
 
-          String code = student.getStudyProgramme() != null &&
-              student.getStudyProgramme().getCategory() !=  null &&
-              student.getStudyProgramme().getCategory().getEducationType() != null &&
-              student.getStudyProgramme().getCategory().getEducationType().getCode() != null
-              ? student.getStudyProgramme().getCategory().getEducationType().getCode() : null;
-          boolean isHighSchoolStudent = StringUtils.equalsIgnoreCase(PyramusConsts.STUDYPROGRAMME_LUKIO, code);
+          String code = student.getEducationTypeCode();
+          boolean isHighSchoolStudent = StringUtils.equalsIgnoreCase(PyramusConsts.Lukio.EDUCATION_TYPE, code);
           String billingNumber = isHighSchoolStudent
               ? courseBillingRestModel.getHighSchoolBillingNumber()
                   : courseBillingRestModel.getElementaryBillingNumber();
@@ -2489,10 +2504,10 @@ public class StudentRESTService extends AbstractRESTService {
     }
     
     CourseAssessment courseAssessment = assessmentController.findCourseAssessmentById(id);
-    
     if (courseAssessment == null) {
       return Response.status(Status.NOT_FOUND).build(); 
     }
+    CourseStudent courseStudent = courseAssessment.getCourseStudent();
 
     // #1198: Remove worklist entries based on this course assessment
     
@@ -2506,6 +2521,36 @@ public class StudentRESTService extends AbstractRESTService {
       assessmentController.archiveCourseAssessment(courseAssessment);
     }
     
+    // #1796: Potentially adjust course student participation type
+    
+    courseAssessment = null;
+    if (courseStudent != null) {
+      for (CourseModule module : course.getCourseModules()) {
+        courseAssessment = assessmentController.findLatestCourseAssessmentByCourseStudentAndCourseModuleAndArchived(courseStudent, module, Boolean.FALSE);
+        if (courseAssessment != null) {
+          break;
+        }
+      }
+      CourseParticipationType participationType = courseStudent.getParticipationType();
+      if (participationType != null) {
+        if (courseAssessment == null && !StringUtils.equals(participationType.getName(), PyramusConsts.PARTICIPATION_TYPE_ENROLLED)) {
+          participationType = courseController.findCourseParticipationTypeByName(PyramusConsts.PARTICIPATION_TYPE_ENROLLED);
+        }
+        else if (courseAssessment != null && courseAssessment.getGrade() != null) {
+          boolean passing = courseAssessment.getGrade().getPassingGrade();
+          if (passing && !StringUtils.equals(participationType.getName(), PyramusConsts.PARTICIPATION_TYPE_PASS)) {
+            participationType = courseController.findCourseParticipationTypeByName(PyramusConsts.PARTICIPATION_TYPE_PASS);
+          }
+          else if (!passing && !StringUtils.equals(participationType.getName(), PyramusConsts.PARTICIPATION_TYPE_FAIL)) {
+            participationType = courseController.findCourseParticipationTypeByName(PyramusConsts.PARTICIPATION_TYPE_FAIL);
+          }
+        }
+        if (participationType != null && !participationType.getId().equals(courseStudent.getParticipationType().getId())) {
+          courseController.updateCourseStudentParticipationType(courseStudent, participationType);
+        }
+      }
+    }
+
     return Response.noContent().build();
   }
   
@@ -2616,6 +2661,37 @@ public class StudentRESTService extends AbstractRESTService {
     List<CourseAssessmentRequest> assessmentRequests = assessmentController.listCourseAssessmentRequestsByStudent(student);
     
     return Response.ok(objectFactory.createModel(assessmentRequests)).build();
+  }
+  
+  @Path("/students/{STUDENTID:[0-9]*}/educationTypes/")
+  @GET
+  @RESTPermit(handling = Handling.INLINE)
+  public Response listStudentEducationTypes(@PathParam("STUDENTID") Long studentId) {
+    
+    // Access check
+    
+    Student student = studentController.findStudentById(studentId);
+    Status studentStatus = checkStudent(student);
+    if (studentStatus != Status.OK) {
+      return Response.status(studentStatus).build();
+    }
+    if (!sessionController.hasEnvironmentPermission(OrganizationPermissions.ACCESS_ALL_ORGANIZATIONS)) {
+      if (!UserUtils.isMemberOf(sessionController.getUser(), student.getOrganization())) {
+        return Response.status(Status.FORBIDDEN).build();
+      }
+    }
+    
+    Set<String> educationTypes = new HashSet<>();
+    List<Student> students = studentController.listStudentsByPerson(student.getPerson());
+    String educationTypeCode;
+    for (Student s : students) {
+      educationTypeCode = s.getEducationTypeCode();
+      if (educationTypeCode != null) {
+        educationTypes.add(educationTypeCode);
+      }
+    }
+
+    return Response.ok(educationTypes).build();
   }
 
   @Path("/students/{STUDENTID:[0-9]*}/latestAssessmentRequest/")
@@ -2869,9 +2945,17 @@ public class StudentRESTService extends AbstractRESTService {
       return Response.status(Status.FORBIDDEN).build();
     }
     
+    Date deadline = courseAssessmentRequest.getDeadline();
+    
+    // If we reach this point in the checks, I think it is sufficient to verify that the deadline is being updated by a staff member
+    if (sessionController.getUser() instanceof StaffMember) {
+      deadline = entity.getDeadline() != null ? Date.from(entity.getDeadline().toInstant()) : null;
+    }
+    
     CourseAssessmentRequest updatedCourseAssessmentRequest = assessmentController.updateCourseAssessmentRequest(
       courseAssessmentRequest,
       Date.from(entity.getCreated().toInstant()),
+      deadline,
       entity.getRequestText(),
       entity.getArchived(),
       entity.getHandled());
@@ -2943,7 +3027,7 @@ public class StudentRESTService extends AbstractRESTService {
       return Response.status(studentStatus).build();
     }
     
-    if (!restSecurity.hasPermission(new String[] { StudentGroupPermissions.LIST_STUDENTS_GUIDANCECOUNSELORS, StudentPermissions.STUDENT_OWNER, UserPermissions.STUDENT_PARENT }, student, Style.OR)) {
+    if (!restSecurity.hasPermission(new String[] { StudentGroupPermissions.LIST_STUDENTS_GUIDANCECOUNSELORS, StudentPermissions.STUDENT_OWNER_ALLOW_EXPIRED, UserPermissions.STUDENT_PARENT }, student, Style.OR)) {
       return Response.status(Status.FORBIDDEN).build();
     }
 
@@ -3308,30 +3392,20 @@ public class StudentRESTService extends AbstractRESTService {
     
     // Get courses of the student (all or those specified with courseIds)
     
-    List<CourseStudent> courseStudents;
-    if (StringUtils.isEmpty(courseIds)) {
-      courseStudents = courseController.listByStudent(student);
-    }
-    else {
-      courseStudents = new ArrayList<>();
+    List<Course> courses = new ArrayList<>();
+    if (!StringUtils.isEmpty(courseIds)) {
       String[] courseIdArray = courseIds.split(",");
       for (int i = 0; i < courseIdArray.length; i++) {
         Course course = courseController.findCourseById(Long.valueOf(courseIdArray[i]));
         if (course != null) {
-          CourseStudent courseStudent = courseController.findCourseStudentByCourseAndStudent(course, student);
-          if (courseStudent != null) {
-            courseStudents.add(courseStudent);
-          }
-          else {
-            logger.warning(String.format("Course student not found asking activity for student %d in course %d", student.getId(), course.getId()));
-          }
+          courses.add(course);
         }
       }
     }
     
     // Serve data
     
-    CourseActivityInfo courseActivityInfo = studentController.listCourseActivities(student, courseStudents, includeTransferCredits);
+    CourseActivityInfo courseActivityInfo = studentController.listCourseActivities(student, courses, includeTransferCredits);
     return Response.ok(courseActivityInfo).build();
   }
   
@@ -3538,7 +3612,7 @@ public class StudentRESTService extends AbstractRESTService {
 
     double numCreditPoints = 0;
     try {
-      StudentTOR studentTOR = StudentTORController.constructStudentTOR(student, StudentTORHandling.NONE);
+      StudentTOR studentTOR = StudentTORController.constructStudentTOR(student, EnumSet.noneOf(StudentTORFlags.class));
       numCreditPoints = studentTOR.getTotalCourseLengths(TORCourseLengthUnit.op, true);
     } catch (Exception e) {
       logger.log(Level.SEVERE, "Fetching number of credit points failed", e);
@@ -3731,7 +3805,9 @@ public class StudentRESTService extends AbstractRESTService {
     }
     
     if (!restSecurity.hasPermission(new String[] { StudentPermissions.LIST_STUDENTPARENTSBYSTUDENT, UserPermissions.USER_OWNER }, student, Style.OR)) {
-      return Response.status(Status.FORBIDDEN).build();
+      if (!(sessionController.getUser() instanceof StaffMember && courseController.isCourseTeacherOf((StaffMember) sessionController.getUser(), student))) {
+        return Response.status(Status.FORBIDDEN).build();
+      }
     }
 
     List<StudentParentInvitation> studentParentInvitations = studentParentController.listStudentParentInvitations(student);
@@ -3788,25 +3864,16 @@ public class StudentRESTService extends AbstractRESTService {
     }
     
     if (!restSecurity.hasPermission(new String[] { StudentPermissions.LIST_STUDENTPARENTSBYSTUDENT, UserPermissions.USER_OWNER }, student, Style.OR)) {
-      return Response.status(Status.FORBIDDEN).build();
+      if (!(sessionController.getUser() instanceof StaffMember && courseController.isCourseTeacherOf((StaffMember) sessionController.getUser(), student))) {
+        return Response.status(Status.FORBIDDEN).build();
+      }
     }
 
     List<StudentParentChild> studentParentChilds = studentParentController.listStudentParentChilds(student);
     
     List<StudentParentRelation> result = new ArrayList<>(studentParentChilds.size());
     for (StudentParentChild studentParentChild : studentParentChilds) {
-      StudentParent studentParent = studentParentChild.getStudentParent();
-      boolean activeParent = studentParent.isActiveParentOf(student);
-      String email = studentParent.getPrimaryEmail() != null ? studentParent.getPrimaryEmail().getAddress() : null;
-
-      result.add(new StudentParentRelation(
-        studentParentChild.getId(),
-        studentParent.getFirstName(),
-        studentParent.getLastName(),
-        email,
-        activeParent,
-        studentParentChild.isContinuedViewPermission()
-      ));
+      result.add(studentParentRelationRestModel(studentParentChild));
     }
     
     return Response.ok().entity(result).build();
@@ -3837,24 +3904,71 @@ public class StudentRESTService extends AbstractRESTService {
     StudentParentChild studentParentChild = studentParentController.findStudentParentChildById(studentParentChildId);
     if (studentParentChild != null && studentParentChild.getStudent().getId().equals(student.getId())) {
       studentParentChild = studentParentController.updateContinuedViewPermission(studentParentChild, continuedViewPermission);
-      
-      StudentParent studentParent = studentParentChild.getStudentParent();
-      boolean activeParent = studentParent.isActiveParentOf(student);
-      String email = studentParent.getPrimaryEmail() != null ? studentParent.getPrimaryEmail().getAddress() : null;
-      
-      StudentParentRelation studentParentRelation = new StudentParentRelation(
-        studentParentChild.getId(),
-        studentParent.getFirstName(),
-        studentParent.getLastName(),
-        email,
-        activeParent,
-        studentParentChild.isContinuedViewPermission()
-      );
-      return Response.ok().entity(studentParentRelation).build();
+      return Response.ok().entity(studentParentRelationRestModel(studentParentChild)).build();
     }
     else {
       return Response.status(Status.NOT_FOUND).build();
     }
   }
   
+  @Path("/students/{STUDENTID:[0-9]*}/reports/{REPORTID:[0-9]*}")
+  @GET
+  @RESTPermit (handling = Handling.INLINE)
+  public Response getFTLReport(@PathParam("STUDENTID") Long studentId, @PathParam("REPORTID") Long reportId,
+      @QueryParam("format") @DefaultValue("html") String formatArg,
+      @QueryParam("lang") @DefaultValue("fi") ReportLanguage lang) {
+    
+    // TODO correct?
+    if (!sessionController.getUser().hasAnyRole(Role.ADMINISTRATOR, Role.MANAGER, Role.STUDY_PROGRAMME_LEADER)) {
+      return Response.status(Status.FORBIDDEN).build();
+    }
+    
+    Student student = studentController.findStudentById(studentId);
+    Report report = reportController.findReportById(reportId);
+
+    if (report == null || report.getFormat() != ReportFileFormat.FTL) {
+      return Response.status(Status.NOT_FOUND).build();
+    }
+
+    formatArg = StringUtils.upperCase(formatArg);
+    ReportFormat format = EnumUtils.getEnum(ReportFormat.class, formatArg);
+    
+    if (format == null) {
+      return Response.status(Status.BAD_REQUEST).build();
+    }
+    
+    if (lang == null || !report.hasLanguage(lang)) {
+      return Response.status(Status.BAD_REQUEST).entity("Invalid language code").build();
+    }
+    
+    try {
+      return Response.ok(certificateReportsController.renderFTLStudentReport(report, student, format, lang)).type(format.getContentType()).build();
+    } catch (Exception e) {
+      // TODO Auto-generated catch block
+      e.printStackTrace();
+      
+      return Response.status(Status.INTERNAL_SERVER_ERROR).build();
+    }
+  }
+  
+  private StudentParentRelation studentParentRelationRestModel(StudentParentChild studentParentChild) {
+    StudentParent studentParent = studentParentChild.getStudentParent();
+    boolean activeParent = studentParent.isActiveParentOf(studentParentChild.getStudent());
+    String email = studentParent.getPrimaryEmail() != null ? studentParent.getPrimaryEmail().getAddress() : null;
+    OffsetDateTime continuedViewPermissionModified = studentParentChild.getContinuedViewPermissionModified() != null 
+        ? PyramusRestUtils.toOffsetDateTime(studentParentChild.getContinuedViewPermissionModified()) : null;
+    
+    return new StudentParentRelation(
+      studentParentChild.getId(),
+      studentParent.getId(),
+      studentParent.getFirstName(),
+      studentParent.getLastName(),
+      email,
+      activeParent,
+      studentParentChild.isContinuedViewPermission(),
+      continuedViewPermissionModified,
+      studentParentChild.getExpiryDate()
+    );
+  }
+
 }

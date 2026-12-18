@@ -6,7 +6,6 @@ import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -28,12 +27,9 @@ import fi.internetix.smvc.controllers.RequestControllerMapper;
 import fi.internetix.smvc.logging.Logging;
 import fi.otavanopisto.pyramus.dao.DAOFactory;
 import fi.otavanopisto.pyramus.dao.SystemDAO;
-import fi.otavanopisto.pyramus.dao.base.MagicKeyDAO;
 import fi.otavanopisto.pyramus.dao.system.SettingDAO;
 import fi.otavanopisto.pyramus.dao.system.SettingKeyDAO;
 import fi.otavanopisto.pyramus.dao.webhooks.WebhookDAO;
-import fi.otavanopisto.pyramus.domainmodel.base.MagicKey;
-import fi.otavanopisto.pyramus.domainmodel.base.MagicKeyScope;
 import fi.otavanopisto.pyramus.domainmodel.system.Setting;
 import fi.otavanopisto.pyramus.domainmodel.system.SettingKey;
 import fi.otavanopisto.pyramus.domainmodel.webhooks.Webhook;
@@ -62,23 +58,6 @@ public class PyramusServletContextListener implements ServletContextListener {
    * @param ctx The servlet context event
    */
   public void contextDestroyed(ServletContextEvent ctx) {
-    try {
-      userTransaction.begin();
-      
-      MagicKeyDAO magicKeyDAO = DAOFactory.getInstance().getMagicKeyDAO();
-      MagicKey magicKey = magicKeyDAO.findByApplicationScope();
-      if (magicKey != null) {
-        magicKeyDAO.delete(magicKey);
-      }
-      
-      userTransaction.commit();
-    } catch (Exception e) {
-      try {
-        userTransaction.rollback();
-      } catch (Exception e1) {
-        e1.printStackTrace();
-      }
-    }
   }
 
   /**
@@ -90,16 +69,6 @@ public class PyramusServletContextListener implements ServletContextListener {
   public void contextInitialized(ServletContextEvent servletContextEvent) {
     try {
       userTransaction.begin();
-      
-      MagicKeyDAO magicKeyDAO = DAOFactory.getInstance().getMagicKeyDAO();
-      String applicationMagicKey = UUID.randomUUID().toString();
-      
-      MagicKey magicKey = magicKeyDAO.findByApplicationScope();
-      if (magicKey != null) {
-        magicKeyDAO.updateName(magicKey, applicationMagicKey);
-      } else {
-        magicKeyDAO.create(applicationMagicKey, MagicKeyScope.APPLICATION);
-      }
       
       Properties pageControllers = new Properties();
       Properties jsonControllers = new Properties();
