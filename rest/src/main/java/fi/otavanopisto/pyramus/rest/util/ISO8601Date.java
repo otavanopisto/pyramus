@@ -3,7 +3,7 @@ package fi.otavanopisto.pyramus.rest.util;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
-import javax.ws.rs.WebApplicationException;
+import jakarta.ws.rs.WebApplicationException;
 
 /**
  * Wrapper for LocalDate to be usable in JAX-RS endpoint parameters.

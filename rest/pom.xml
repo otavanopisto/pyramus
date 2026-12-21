@@ -96,7 +96,7 @@
     <dependency>
       <groupId>com.nimbusds</groupId>
       <artifactId>oauth2-oidc-sdk</artifactId>
-      <classifier>jdk8</classifier>
+      <classifier>jdk11</classifier>
     </dependency>
 
     <!-- Pyramus -->

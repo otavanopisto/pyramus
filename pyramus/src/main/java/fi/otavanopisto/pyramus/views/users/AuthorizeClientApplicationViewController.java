@@ -4,8 +4,8 @@ import java.net.URI;
 import java.util.HashSet;
 import java.util.Set;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 
 import org.apache.commons.lang.StringUtils;
 
@@ -19,7 +19,7 @@ import com.nimbusds.oauth2.sdk.ResponseMode;
 import com.nimbusds.oauth2.sdk.Scope;
 import com.nimbusds.oauth2.sdk.Scope.Value;
 import com.nimbusds.oauth2.sdk.http.HTTPRequest;
-import com.nimbusds.oauth2.sdk.http.ServletUtils;
+import com.nimbusds.oauth2.sdk.http.JakartaServletUtils;
 import com.nimbusds.oauth2.sdk.id.ClientID;
 import com.nimbusds.oauth2.sdk.id.Issuer;
 import com.nimbusds.oauth2.sdk.id.State;
@@ -49,7 +49,7 @@ public class AuthorizeClientApplicationViewController extends PyramusFormViewCon
 
     AuthorizationRequest authorizationRequest;
     try {
-      HTTPRequest httpRequest = ServletUtils.createHTTPRequest(requestContext.getRequest());
+      HTTPRequest httpRequest = JakartaServletUtils.createHTTPRequest(requestContext.getRequest());
       authorizationRequest = AuthorizationRequest.parse(httpRequest);
 
       ClientID clientID = authorizationRequest.getClientID();

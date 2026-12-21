@@ -220,7 +220,7 @@
         <groupId>com.nimbusds</groupId>
         <artifactId>oauth2-oidc-sdk</artifactId>
         <version>${nimbusds.oauth.sdk.version}</version>
-        <classifier>jdk8</classifier>
+        <classifier>jdk11</classifier>
       </dependency>
 
       <!-- Rest Assured -->

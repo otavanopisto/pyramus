@@ -4,16 +4,17 @@ import java.io.IOException;
 import java.lang.reflect.Method;
 import java.util.logging.Logger;
 
-import javax.inject.Inject;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
-import javax.ws.rs.container.ContainerRequestContext;
-import javax.ws.rs.core.Context;
-import javax.ws.rs.core.HttpHeaders;
-import javax.ws.rs.core.Response;
-import javax.ws.rs.core.Response.Status;
-import javax.ws.rs.ext.Provider;
+import jakarta.inject.Inject;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ContainerRequestFilter;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response.Status;
+import jakarta.ws.rs.ext.Provider;
 
 import org.apache.commons.collections4.CollectionUtils;
 import org.jboss.resteasy.core.ResourceMethodInvoker;
@@ -32,7 +33,7 @@ import fi.otavanopisto.pyramus.security.impl.SessionController;
 import fi.otavanopisto.pyramus.security.impl.SessionControllerDelegate;
 
 @Provider
-public class SecurityFilter implements javax.ws.rs.container.ContainerRequestFilter {
+public class SecurityFilter implements ContainerRequestFilter {
 
   @Context
   private HttpServletRequest request;
@@ -66,7 +67,7 @@ public class SecurityFilter implements javax.ws.rs.container.ContainerRequestFil
     ResourceMethodInvoker methodInvoker = (ResourceMethodInvoker) requestContext.getProperty("org.jboss.resteasy.core.ResourceMethodInvoker");
     Method method = methodInvoker.getMethod();
     if (method == null) {
-      requestContext.abortWith(Response.status(javax.ws.rs.core.Response.Status.INTERNAL_SERVER_ERROR).build());
+      requestContext.abortWith(Response.status(Response.Status.INTERNAL_SERVER_ERROR).build());
     } else {
       if (!method.isAnnotationPresent(Unsecure.class)) {
         AuthScope authScope = method.getAnnotation(AuthScope.class);
@@ -77,7 +78,7 @@ public class SecurityFilter implements javax.ws.rs.container.ContainerRequestFil
         if (authScope == null) {
           // AuthScope is required for the endpoint
           logger.severe("Returning 500 due to no auth scope specified for the method.");
-          requestContext.abortWith(Response.status(javax.ws.rs.core.Response.Status.INTERNAL_SERVER_ERROR).build());
+          requestContext.abortWith(Response.status(Response.Status.INTERNAL_SERVER_ERROR).build());
           return;
         }
         
@@ -126,7 +127,7 @@ public class SecurityFilter implements javax.ws.rs.container.ContainerRequestFil
         
         if (authenticated) {
           if (!restSecurity.hasPermission(method)) {
-            requestContext.abortWith(Response.status(javax.ws.rs.core.Response.Status.FORBIDDEN).build());
+            requestContext.abortWith(Response.status(Response.Status.FORBIDDEN).build());
           }
         } else {
           requestContext.abortWith(Response.status(Status.UNAUTHORIZED).header(HttpHeaders.WWW_AUTHENTICATE, "Bearer").build());

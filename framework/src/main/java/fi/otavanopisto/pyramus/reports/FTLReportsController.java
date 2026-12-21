@@ -7,8 +7,8 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.ejb.Stateless;
-import javax.enterprise.context.Dependent;
+import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.Dependent;
 
 import org.xhtmlrenderer.pdf.ITextRenderer;
 
