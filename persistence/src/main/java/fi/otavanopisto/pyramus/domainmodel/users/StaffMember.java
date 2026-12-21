@@ -52,7 +52,7 @@ public class StaffMember extends User implements ArchivableEntity {
     this.organization = organization;
   }
 
-  @ManyToOne
+  @ManyToOne (fetch = FetchType.LAZY)
   @JoinColumn (name = "organization")
   private Organization organization;
   

@@ -219,7 +219,7 @@ public class User implements fi.otavanopisto.security.User, ContextReference {
   @KeywordField
   private String refId;
   
-  @ManyToOne
+  @ManyToOne (fetch = FetchType.LAZY)
   @IndexedEmbedded(includeEmbeddedObjectId = true, includeDepth = 1)
   @IndexingDependency(reindexOnUpdate = ReindexOnUpdate.NO)
   private Person person;
@@ -262,6 +262,7 @@ public class User implements fi.otavanopisto.security.User, ContextReference {
   @OneToMany (fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
   @JoinTable (name = "__UserAdditionalContactInfos", joinColumns = @JoinColumn(name = "user"), inverseJoinColumns = @JoinColumn(name = "additionalContactInfo"))
   @IndexedEmbedded
+  @IndexingDependency(reindexOnUpdate = ReindexOnUpdate.SHALLOW)
   private List<UserAdditionalContactInfo> additionalContactInfos = new ArrayList<>();
 
 }

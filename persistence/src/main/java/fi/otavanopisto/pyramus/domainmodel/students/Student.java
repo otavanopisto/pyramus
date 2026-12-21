@@ -54,6 +54,11 @@ public class Student extends User implements ArchivableEntity {
 
   @Transient 
   @KeywordField
+  @IndexingDependency(derivedFrom = @ObjectPath({ 
+	  @PropertyValue(propertyName = "studyProgramme"), 
+	  @PropertyValue(propertyName = "category"), 
+	  @PropertyValue(propertyName = "educationType"), 
+	  @PropertyValue(propertyName = "code") }))
   public String getEducationTypeCode() {
     return studyProgramme != null && studyProgramme.getCategory() != null && studyProgramme.getCategory().getEducationType() != null
         ? studyProgramme.getCategory().getEducationType().getCode()

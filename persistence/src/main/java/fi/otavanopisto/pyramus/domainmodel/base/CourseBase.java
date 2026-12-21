@@ -327,7 +327,7 @@ public abstract class CourseBase implements ArchivableEntity {
   @KeywordField(name = "name_sort", projectable = Projectable.NO, sortable = Sortable.YES)
   private String name;
   
-  @ManyToOne 
+  @ManyToOne (fetch = FetchType.LAZY)
   @JoinColumn(name="creator")
   private User creator;
   
@@ -336,7 +336,7 @@ public abstract class CourseBase implements ArchivableEntity {
   @Temporal (value=TemporalType.TIMESTAMP)
   private Date created;
   
-  @ManyToOne  
+  @ManyToOne (fetch = FetchType.LAZY)  
   @JoinColumn(name="lastModifier")
   private User lastModifier;
   

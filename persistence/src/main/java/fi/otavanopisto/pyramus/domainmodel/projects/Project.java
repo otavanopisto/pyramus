@@ -304,7 +304,7 @@ public class Project implements ArchivableEntity {
   @IndexingDependency(reindexOnUpdate = ReindexOnUpdate.SHALLOW)
   private List<ProjectSubjectCourse> projectSubjectCourses = new Vector<>();
   
-  @ManyToOne
+  @ManyToOne (fetch = FetchType.LAZY)
   @JoinColumn(name="creator")
   @IndexedEmbedded (includeDepth = 1)
   @IndexingDependency(reindexOnUpdate = ReindexOnUpdate.SHALLOW)
@@ -314,7 +314,7 @@ public class Project implements ArchivableEntity {
   @Temporal (value=TemporalType.TIMESTAMP)
   private Date created;
   
-  @ManyToOne  
+  @ManyToOne (fetch = FetchType.LAZY) 
   @JoinColumn(name="lastModifier")
   private User lastModifier;
   

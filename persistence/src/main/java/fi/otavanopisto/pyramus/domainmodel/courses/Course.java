@@ -328,7 +328,7 @@ public class Course extends CourseBase implements ArchivableEntity, Modification
   @IndexedEmbedded
   private CourseState state;
   
-  @ManyToOne
+  @ManyToOne (fetch = FetchType.LAZY)
   @JoinColumn(name="organization")
   private Organization organization;
   

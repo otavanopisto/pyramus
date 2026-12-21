@@ -255,7 +255,7 @@ public class StudentGroup implements ContextReference, ArchivableEntity {
   @GenericField
   private Boolean archived = Boolean.FALSE;
   
-  @ManyToOne 
+  @ManyToOne (fetch = FetchType.LAZY)
   @JoinColumn(name="creator")
   private User creator;
   
@@ -264,7 +264,7 @@ public class StudentGroup implements ContextReference, ArchivableEntity {
   @Temporal (value=TemporalType.TIMESTAMP)
   private Date created;
   
-  @ManyToOne  
+  @ManyToOne (fetch = FetchType.LAZY) 
   @JoinColumn(name="lastModifier")
   private User lastModifier;
 
