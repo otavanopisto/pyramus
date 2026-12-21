@@ -8,12 +8,9 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Transient;
 
-import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
-
 import fi.otavanopisto.pyramus.persistence.usertypes.MonetaryAmount;
 
 @Entity
-@Indexed
 @PrimaryKeyJoinColumn(name="id")
 public class WorkResource extends Resource {
   

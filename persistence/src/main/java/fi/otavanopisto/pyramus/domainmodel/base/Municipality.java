@@ -15,7 +15,6 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.DocumentId;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.FullTextField;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.GenericField;
-import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.KeywordField;
 import org.hibernate.search.engine.backend.types.Projectable;
 
@@ -33,7 +32,6 @@ import org.hibernate.search.engine.backend.types.Projectable;
  */
 
 @Entity
-@Indexed
 @Cache (usage = CacheConcurrencyStrategy.TRANSACTIONAL)
 public class Municipality implements ArchivableEntity {
 

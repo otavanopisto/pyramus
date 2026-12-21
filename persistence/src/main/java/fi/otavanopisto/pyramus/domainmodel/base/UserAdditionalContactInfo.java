@@ -2,13 +2,10 @@ package fi.otavanopisto.pyramus.domainmodel.base;
 
 import java.util.Date;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-
-import org.hibernate.search.annotations.Indexed;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
 
 @Entity
-@Indexed
 public class UserAdditionalContactInfo extends TypedContactInfo {
   
   public boolean isAllowStudyDiscussions() {

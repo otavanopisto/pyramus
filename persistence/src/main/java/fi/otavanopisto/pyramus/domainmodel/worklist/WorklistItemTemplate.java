@@ -10,12 +10,9 @@ import jakarta.persistence.Id;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
-import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
-
 import fi.otavanopisto.pyramus.domainmodel.base.ArchivableEntity;
 
 @Entity
-@Indexed
 public class WorklistItemTemplate implements ArchivableEntity {
 
   public Long getId() {

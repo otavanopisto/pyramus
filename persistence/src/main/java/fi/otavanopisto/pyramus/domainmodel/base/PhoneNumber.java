@@ -14,12 +14,10 @@ import jakarta.validation.constraints.NotNull;
 
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.DocumentId;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.GenericField;
-import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.KeywordField;
 import org.hibernate.search.engine.backend.types.Projectable;
 
 @Entity
-@Indexed
 public class PhoneNumber {
 
   public Long getId() {

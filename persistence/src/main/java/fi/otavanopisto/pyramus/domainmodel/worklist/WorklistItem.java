@@ -15,14 +15,11 @@ import jakarta.persistence.TemporalType;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
-import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
-
 import fi.otavanopisto.pyramus.domainmodel.base.ArchivableEntity;
 import fi.otavanopisto.pyramus.domainmodel.grading.CourseAssessment;
 import fi.otavanopisto.pyramus.domainmodel.users.User;
 
 @Entity
-@Indexed
 public class WorklistItem implements ArchivableEntity {
 
   public Long getId() {

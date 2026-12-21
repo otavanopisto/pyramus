@@ -8,10 +8,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrimaryKeyJoinColumn;
 
-import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
-
 @Entity
-@Indexed
 @PrimaryKeyJoinColumn (name="id")
 public class HelpFolder extends HelpItem {
 

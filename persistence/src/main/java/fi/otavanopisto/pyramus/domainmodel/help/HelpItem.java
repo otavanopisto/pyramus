@@ -32,7 +32,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.hibernate.search.mapper.pojo.automaticindexing.ReindexOnUpdate;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.DocumentId;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.GenericField;
-import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexedEmbedded;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.IndexingDependency;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.KeywordField;
@@ -45,7 +44,6 @@ import fi.otavanopisto.pyramus.domainmodel.users.User;
 
 @Entity
 @Inheritance (strategy=InheritanceType.JOINED)
-@Indexed
 public class HelpItem {
 
   public Long getId() {

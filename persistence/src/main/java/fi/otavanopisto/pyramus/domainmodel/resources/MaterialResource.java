@@ -9,12 +9,9 @@ import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Transient;
 import jakarta.validation.constraints.NotNull;
 
-import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
-
 import fi.otavanopisto.pyramus.persistence.usertypes.MonetaryAmount;
 
 @Entity
-@Indexed
 @PrimaryKeyJoinColumn(name="id")
 public class MaterialResource extends Resource {
 

@@ -1,11 +1,8 @@
 package fi.otavanopisto.pyramus.domainmodel.base;
 
-import javax.persistence.Entity;
-
-import org.hibernate.search.annotations.Indexed;
+import jakarta.persistence.Entity;
 
 @Entity
-@Indexed
 public class PersonalContactInfo extends ContactInfo {
 
   @Override

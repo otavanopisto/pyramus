@@ -5,12 +5,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrimaryKeyJoinColumn;
 
-import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
-
 import fi.otavanopisto.pyramus.domainmodel.base.ComponentBase;
 
 @Entity
-@Indexed
 @PrimaryKeyJoinColumn(name="id")
 public class ModuleComponent extends ComponentBase {
 

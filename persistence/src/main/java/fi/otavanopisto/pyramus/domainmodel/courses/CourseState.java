@@ -11,12 +11,10 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.DocumentId;
-import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
 
 import fi.otavanopisto.pyramus.domainmodel.base.ArchivableEntity;
 
 @Entity
-@Indexed
 public class CourseState implements ArchivableEntity {
 
   public Long getId() {

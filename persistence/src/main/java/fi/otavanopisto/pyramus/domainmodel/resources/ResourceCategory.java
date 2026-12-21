@@ -13,12 +13,10 @@ import jakarta.validation.constraints.NotNull;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.DocumentId;
-import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
 
 import fi.otavanopisto.pyramus.domainmodel.base.ArchivableEntity;
 
 @Entity
-@Indexed
 @Cache (usage = CacheConcurrencyStrategy.TRANSACTIONAL)
 public class ResourceCategory implements ArchivableEntity {
 

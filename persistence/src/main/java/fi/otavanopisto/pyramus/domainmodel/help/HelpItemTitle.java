@@ -19,13 +19,11 @@ import jakarta.validation.constraints.NotNull;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.DocumentId;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.FullTextField;
 import org.hibernate.search.mapper.pojo.mapping.definition.annotation.GenericField;
-import org.hibernate.search.mapper.pojo.mapping.definition.annotation.Indexed;
 import org.hibernate.search.engine.backend.types.Projectable;
 
 import fi.otavanopisto.pyramus.domainmodel.users.User;
 
 @Entity
-@Indexed
 public class HelpItemTitle {
 
   public Long getId() {
