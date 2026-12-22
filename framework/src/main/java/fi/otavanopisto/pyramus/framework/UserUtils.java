@@ -333,4 +333,30 @@ public class UserUtils {
     return isValidInvitation;
   }
   
+  /**
+   * Returns true if the given student parent invitation can be refreshed. Checks the following:
+   * - Invitation must exist
+   * - Invitation must point to a student that is not archived and hasn't ended their studies
+   * - The student has to be either underage or the invitation needs continued view permission
+   * 
+   * Essentially the same as isValidInvitation except allows expired invitations.
+   * 
+   * @param invitation
+   * @return
+   */
+  public static boolean isRefreshableInvitation(StudentParentInvitation invitation) {
+    // Basic checks
+    boolean isValidInvitation = 
+        invitation != null && 
+        invitation.getStudent() != null &&
+        invitation.getStudent().getPerson() != null &&
+        Boolean.FALSE.equals(invitation.getStudent().getArchived()) &&
+        !invitation.getStudent().getHasFinishedStudies();
+    
+    // Check that the student is either underage or that the invitation is extended
+    isValidInvitation = isValidInvitation && (Boolean.TRUE.equals(invitation.getStudent().getPerson().isUnderAge()) || invitation.isContinuedViewPermission());
+
+    return isValidInvitation;
+  }
+  
 }
