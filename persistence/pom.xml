@@ -12,7 +12,7 @@
   
   <properties>
     <!-- This is present in the Wildfly BOM, how to make it work here ? -->
-    <hibernate-jpamodelgen.version>6.6.7.Final</hibernate-jpamodelgen.version>
+    <hibernate-jpamodelgen.version>7.4.13.Final</hibernate-jpamodelgen.version>
   </properties>
   
   <dependencies>

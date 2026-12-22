@@ -197,7 +197,7 @@ public abstract class PyramusEntityDAO<T> extends GenericDAO<T> {
    * @param items
    * @return
    */
-  protected SimpleBooleanPredicateClausesStep<?> or(LuceneSearchPredicateFactory f, String fieldName, Collection<?> items) {
+  protected <SR> SimpleBooleanPredicateClausesStep<SR, ?> or(LuceneSearchPredicateFactory<SR> f, String fieldName, Collection<?> items) {
     return f.or().with(or -> {
       items.forEach(item -> or.add(f.match().field(fieldName).matching(item)));
     });
